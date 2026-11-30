@@ -43,7 +43,7 @@ namespace Fire_Pixel.Networking
         /// </summary>
         public static void SetPlayerIdDataArray_OnServer(PlayerIdDataArray newValue)
         {
-#if Enable_Debug_Systems
+#if ENABLE_DEBUG_SYSTEMS
             DebugLogger.LogError("SetPlayerIdDataArray_OnServer called on non server Client, this should only be called from the server!", Instance.IsServer == false);
 #endif
             Instance.playerIdDataArray.Value = newValue;
@@ -236,7 +236,7 @@ namespace Fire_Pixel.Networking
                 PlayerCount = NetworkManager.ConnectedClients.Count,
             });
 
-#if Enable_Debug_Systems
+#if ENABLE_DEBUG_SYSTEMS
             DebugLogger.Log("Player " + GetClientGameId(clientNetworkId) + ", (NetworkId: " + clientNetworkId + "), connected to server!", LogDebugInfo);
 #endif
         }
@@ -246,7 +246,7 @@ namespace Fire_Pixel.Networking
         /// </summary>
         private void OnClientDisconnected_OnServer(ulong clientNetworkId)
         {
-#if Enable_Debug_Systems
+#if ENABLE_DEBUG_SYSTEMS
             DebugLogger.Log("Player " + GetClientGameId(clientNetworkId) + ", (NetworkId: " + clientNetworkId + "), disconnected from server", LogDebugInfo);
 #endif
 
@@ -287,7 +287,7 @@ namespace Fire_Pixel.Networking
             // If The host disconnected
             if (clientNetworkId == 0)
             {
-#if Enable_Debug_Systems
+#if ENABLE_DEBUG_SYSTEMS
                 // Destroy the rejoin reference on the kicked client
                 bool deletionSucces = SaveData.Delete(LobbyMaker.REJOIN_DATA_KEY);
                 DebugLogger.Log($"{LobbyMaker.REJOIN_DATA_KEY} deleted: " + deletionSucces, LogDebugInfo);

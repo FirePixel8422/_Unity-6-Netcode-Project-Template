@@ -12,9 +12,11 @@ namespace Fire_Pixel.Utility
     {
         public static DebugConsole Instance { get; private set; }
         private static readonly Queue<LogEntry> _pendingLogs = new();
+#pragma warning disable UDR0002
         private static LogEntry _lastLog;
         private static bool _hasWarnedOfInexistance;
         private static bool _isSceneLoaded;
+#pragma warning restore UDR0002
 
         [Header("UI")]
         [SerializeField] private TextMeshProUGUI _textBoxPrefab;

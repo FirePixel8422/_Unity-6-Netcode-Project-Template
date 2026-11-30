@@ -12,7 +12,7 @@ namespace Fire_Pixel.Networking
     {
         public int Id = -1;
 
-        private event Action Synchronise;
+        private event Action internalAction;
         private double executeAtServerTime;
         private bool isScheduled;
 
@@ -23,7 +23,7 @@ namespace Fire_Pixel.Networking
         }
         public void Destroy_OnServer()
         {
-#if Enable_Debug_Systems
+#if ENABLE_DEBUG_SYSTEMS
             if (!NetworkManager.Singleton.IsServer)
             {
                 DebugLogger.LogError("Destroy SyncedAction may ONLY be called on the server");
@@ -40,7 +40,7 @@ namespace Fire_Pixel.Networking
 
         public void ScheduleLocal(double timeStamp)
         {
-#if Enable_Debug_Systems
+#if ENABLE_DEBUG_SYSTEMS
             if (isScheduled)
             {
                 DebugLogger.LogError("SyncedAction is already scheduled! You must not call Schedule() twice before it executes.");
@@ -56,7 +56,7 @@ namespace Fire_Pixel.Networking
         {
             if (NetworkManager.Singleton.LocalTime.Time >= executeAtServerTime)
             {
-                Synchronise?.Invoke();
+                internalAction?.Invoke();
                 isScheduled = false;
 
                 CallbackScheduler.RegisterCallback(OnNetworkTick, CallbackType.NetworkTick);
@@ -64,12 +64,12 @@ namespace Fire_Pixel.Networking
         }
         public static SyncedAction operator +(SyncedAction e, Action action)
         {
-            e.Synchronise += action;
+            e.internalAction += action;
             return e;
         }
         public static SyncedAction operator -(SyncedAction e, Action action)
         {
-            e.Synchronise -= action;
+            e.internalAction -= action;
             return e;
         }
     }

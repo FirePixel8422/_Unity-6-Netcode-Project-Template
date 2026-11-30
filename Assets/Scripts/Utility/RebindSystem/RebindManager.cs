@@ -149,7 +149,7 @@ public class RebindManager : MonoBehaviour
     {
         inputActions.RemoveAllBindingOverrides();
 
-#if Enable_Debug_Systems
+#if ENABLE_DEBUG_SYSTEMS
         bool success = SaveData.Delete(REBINDS_SAVEDATA);
 
         DebugLogger.Log("Rebinds reset " + (success ?

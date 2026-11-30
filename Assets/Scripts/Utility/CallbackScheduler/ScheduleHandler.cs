@@ -6,13 +6,15 @@ namespace Fire_Pixel.Utility
 {
     public static class ScheduleHandler
     {
+#pragma warning disable UDR0001
         private static IQueue[] _queues;
         private static int _queueCount;
 
         private static ScheduleConfig _scheduleConfig;
+#pragma warning restore UDR0001
 
         private const string POOL_CONFIGS_KEY = "ScheduleConfig";
-        public const bool ENABLE_DEBUG_LOGGING = true;
+        public const bool ENABLE_DEBUG = true;
 
 
         private static void Init()
@@ -128,7 +130,7 @@ namespace Fire_Pixel.Utility
                 _scheduleConfig.UpdateTypeConfig(null, newCapacity);
                 SaveData.Set(POOL_CONFIGS_KEY, _scheduleConfig);
 
-                DebugLogger.LogWarning($"Resized SchedulePool for: 'void (parameterless)' to '{newCapacity}'", ENABLE_DEBUG_LOGGING);
+                DebugLogger.LogWarning($"Resized SchedulePool for: 'void (parameterless)' to '{newCapacity}'", ENABLE_DEBUG);
             }
 
             public void Add(Action callback, float invokeTime, int groupId)
@@ -174,7 +176,7 @@ namespace Fire_Pixel.Utility
                 _scheduleConfig.UpdateTypeConfig(typeof(T), newCapacity);
                 SaveData.Set(POOL_CONFIGS_KEY, _scheduleConfig);
 
-                DebugLogger.LogWarning($"Resized SchedulePool for: '{nameof(T)}' to '{newCapacity}'", ENABLE_DEBUG_LOGGING);
+                DebugLogger.LogWarning($"Resized SchedulePool for: '{nameof(T)}' to '{newCapacity}'", ENABLE_DEBUG);
             }
 
             public void Add(Action<T> callback, T param, float invokeTime, int groupId)
