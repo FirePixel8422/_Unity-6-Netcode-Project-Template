@@ -5,11 +5,13 @@ namespace Fire_Pixel.Networking
     [System.Serializable]
     public struct MatchSettings : INetworkSerializable
     {
-        public int GetSavedInt(int id)
+        public bool IsPrivateLobby;
+
+        public readonly int GetSavedInt(int id)
         {
             return id switch
             {
-                0 => privateLobby ? 1 : 0,
+                0 => IsPrivateLobby ? 1 : 0,
                 _ => -1,
             };
         }
@@ -18,23 +20,17 @@ namespace Fire_Pixel.Networking
             switch (id)
             {
                 case 0:
-                    privateLobby = value == 1;
+                    IsPrivateLobby = value == 1;
                     break;
                 default:
-#if UNITY_EDITOR
-                    DebugLogger.LogError("Error asigning value in MatchSettings.cs");
-#endif
+                    DebugLogger.LogError("Error assigning value in MatchSettings.cs");
                     break;
             }
         }
 
-
-        public bool privateLobby;
-
-
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
         {
-            serializer.SerializeValue(ref privateLobby);
+            serializer.SerializeValue(ref IsPrivateLobby);
         }
     }
 }

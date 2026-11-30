@@ -1,16 +1,8 @@
 using UnityEditor;
 using UnityEngine;
 
-[System.Serializable]
-public class HDRGradient
-{
-    public Gradient gradient = new Gradient();
-}
-
-#if UNITY_EDITOR
-
-[CustomPropertyDrawer(typeof(HDRGradient))]
-public class HDRGradientDrawer : PropertyDrawer
+[CustomPropertyDrawer(typeof(Gradient))]
+public sealed class HDRGradientDrawer : PropertyDrawer
 {
     public override void OnGUI(Rect position, SerializedProperty property, GUIContent label)
     {
@@ -28,4 +20,3 @@ public class HDRGradientDrawer : PropertyDrawer
         EditorGUI.EndProperty();
     }
 }
-#endif

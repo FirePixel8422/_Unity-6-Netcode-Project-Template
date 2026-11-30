@@ -12,10 +12,7 @@ namespace Fire_Pixel.Networking
 
         [Header("Total clients in server that are setup by game/team id system")]
         [SerializeField] private int playerCount;
-
-        [Tooltip("Total clients in server that are setup by game/team id system")]
         public readonly int PlayerCount => playerCount;
-
 
         [SerializeField] private string[] usernamesOnServer;
         [SerializeField] private string[] guidsOnServer;
@@ -37,21 +34,12 @@ namespace Fire_Pixel.Networking
         }
 
 
-        #region Update Data
+        #region Set Data
 
         public void AddPlayer(ulong addedNetworkId)
         {
-            networkIds[playerCount] = addedNetworkId;
-            playerCount += 1;
+            networkIds[playerCount++] = addedNetworkId;
         }
-
-        public void SetUserNameAndGUID(int playerGameId, string username, string guid)
-        {
-            usernamesOnServer[playerGameId] = username;
-            guidsOnServer[playerGameId] = guid;
-        }
-
-
         public void RemovePlayer(ulong removedNetworkId)
         {
             int removedGameId = GetPlayerGameId(removedNetworkId);
@@ -66,11 +54,16 @@ namespace Fire_Pixel.Networking
                 guidsOnServer[i] = guidsOnServer[i + 1];
             }
         }
+        public void SetUserNameAndGUID(int playerGameId, string username, string guid)
+        {
+            usernamesOnServer[playerGameId] = username;
+            guidsOnServer[playerGameId] = guid;
+        }
 
         #endregion
 
 
-        #region Retrieve Data
+        #region Get Data
 
         /// <summary>
         /// Get client gameId by converting that clients networkId (localPlayerId)
@@ -86,8 +79,6 @@ namespace Fire_Pixel.Networking
                     return i;
                 }
             }
-
-
 #if UNITY_EDITOR
             string errorString = "Cant Convert Id: " + networkId + ", networkIds are: ";
             for (int i = 0; i < playerCount; i++)
@@ -97,7 +88,6 @@ namespace Fire_Pixel.Networking
 
             DebugLogger.LogError(errorString);
 #endif
-
             return -1;
         }
 
@@ -105,19 +95,16 @@ namespace Fire_Pixel.Networking
         {
             return networkIds[gameId];
         }
-
         public readonly string GetUserName(int gameId)
         {
             return usernamesOnServer[gameId].ToString();
         }
-
         public readonly string GetPlayerGUID(int gameId)
         {
             return guidsOnServer[gameId].ToString();
         }
 
         #endregion
-
 
 
         // Method from unity netcode to serialize this struct (PlayerIdDataArray) before sending it through a network function (RPC) so it doesnt throw an error
@@ -129,7 +116,6 @@ namespace Fire_Pixel.Networking
             SerializeStringArray(serializer, ref usernamesOnServer);
             SerializeStringArray(serializer, ref guidsOnServer);
         }
-
         private readonly void SerializeStringArray<T>(BufferSerializer<T> serializer, ref string[] array) where T : IReaderWriter
         {
             if (serializer.IsReader)

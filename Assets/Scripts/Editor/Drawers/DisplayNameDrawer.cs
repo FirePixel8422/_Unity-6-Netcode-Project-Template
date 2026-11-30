@@ -11,9 +11,9 @@ namespace Fire_Pixel.Utility
             DisplayNameAttribute attr = (DisplayNameAttribute)attribute;
 
             // only override text, keep tooltip/context intact
-            if (!string.IsNullOrEmpty(attr.label))
+            if (!string.IsNullOrEmpty(attr.Label))
             {
-                label = new GUIContent(attr.label, label.tooltip);
+                label = new GUIContent(attr.Label, label.tooltip);
             }
 
             EditorGUI.PropertyField(position, property, label, true);

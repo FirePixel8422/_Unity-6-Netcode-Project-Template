@@ -1,5 +1,4 @@
-﻿#if UNITY_EDITOR
-using UnityEditor;
+﻿using UnityEditor;
 using UnityEngine;
 using Unity.Mathematics;
 
@@ -60,4 +59,3 @@ public class Half3Drawer : PropertyDrawer
     }
     public override float GetPropertyHeight(SerializedProperty property, GUIContent label) => EditorGUIUtility.singleLineHeight;
 }
-#endif

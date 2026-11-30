@@ -8,7 +8,7 @@ namespace Fire_Pixel.Utility
 {
     public static class InspectorButtonDrawer
     {
-        private const float ButtonHeight = 22f;
+        private const float ButtonHeight = 20f;
         private const float BoxPadding = 4f;
         private const float TabWidth = 15f;
 
@@ -55,13 +55,13 @@ namespace Fire_Pixel.Utility
                 return;
             }
 
-            WarnIfMissingCompatibility(type, serializedObject.targetObject);
-
             if (!IsMarked(type))
             {
                 EditorGUI.PropertyField(position, property, true);
                 return;
             }
+
+            WarnIfMissingCompatibility(type, serializedObject.targetObject);
 
             DrawMarkedProperty(position, serializedObject, property);
         }
@@ -253,14 +253,11 @@ namespace Fire_Pixel.Utility
 
             y += EditorGUIUtility.singleLineHeight + spacing;
 
-            using (new EditorGUI.DisabledScope(!allowed))
+            for (int i = 0; i < entry.parameters.Length; i++)
             {
-                for (int i = 0; i < entry.parameters.Length; i++)
-                {
-                    Rect parameterRect = new Rect(position.x + BoxPadding, y, position.width - BoxPadding * 2f, EditorGUIUtility.singleLineHeight);
-                    entry.args[i] = DrawParameter(parameterRect, entry.parameters[i], entry.args[i]);
-                    y += EditorGUIUtility.singleLineHeight + spacing;
-                }
+                Rect parameterRect = new Rect(position.x + BoxPadding, y, position.width - BoxPadding * 2f, EditorGUIUtility.singleLineHeight);
+                entry.args[i] = DrawParameter(parameterRect, entry.parameters[i], entry.args[i]);
+                y += EditorGUIUtility.singleLineHeight + spacing;
             }
         }
 

@@ -1,3 +1,3 @@
 ﻿using UnityEngine;
 
-public class InlineSOAttribute : PropertyAttribute { }
+public sealed class InlineSOAttribute : PropertyAttribute { }

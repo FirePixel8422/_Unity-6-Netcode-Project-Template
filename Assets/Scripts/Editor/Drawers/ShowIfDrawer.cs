@@ -1,4 +1,5 @@
-﻿using UnityEditor;
+﻿using System.Reflection;
+using UnityEditor;
 using UnityEngine;
 
 namespace Fire_Pixel.Utility
@@ -29,15 +30,25 @@ namespace Fire_Pixel.Utility
         private bool ShouldShow(SerializedProperty property)
         {
             ShowIfAttribute attr = (ShowIfAttribute)attribute;
+            SerializedProperty condition = FindCondition(property, attr.Condition);
 
-            SerializedProperty condition = FindCondition(property, attr.condition);
-
-            if (condition == null)
+            if (condition != null)
             {
-                return true;
+                if (attr.EnumValue >= 0)
+                    return condition.propertyType == SerializedPropertyType.Enum && condition.enumValueIndex == attr.EnumValue;
+
+                return Evaluate(condition, attr.CompareState);
             }
 
-            return Evaluate(condition, attr.compareState);
+            foreach (Object target in property.serializedObject.targetObjects)
+            {
+                PropertyInfo info = target.GetType().GetProperty(attr.Condition, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+
+                if (info != null && info.PropertyType == typeof(bool))
+                    return (bool)info.GetValue(target) == attr.CompareState;
+            }
+
+            return true;
         }
 
         private static SerializedProperty FindCondition(SerializedProperty property, string condition)

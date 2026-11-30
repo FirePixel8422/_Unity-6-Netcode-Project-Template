@@ -1,19 +1,27 @@
 ﻿using System;
 using UnityEngine;
 
-
 namespace Fire_Pixel.Utility
 {
-    [AttributeUsage(AttributeTargets.Field, AllowMultiple = false)]
+    [AttributeUsage(AttributeTargets.Field)]
     public sealed class ShowIfAttribute : PropertyAttribute
     {
-        public readonly string condition;
-        public readonly bool compareState;
+        public readonly string Condition;
+        public readonly bool CompareState;
+        public readonly int EnumValue;
 
         public ShowIfAttribute(string condition, bool compareState = true)
         {
-            this.condition = condition;
-            this.compareState = compareState;
+            Condition = condition;
+            CompareState = compareState;
+            EnumValue = -1;
+        }
+
+        public ShowIfAttribute(string condition, int enumValue)
+        {
+            Condition = condition;
+            CompareState = true;
+            EnumValue = Convert.ToInt32(enumValue);
         }
     }
 }

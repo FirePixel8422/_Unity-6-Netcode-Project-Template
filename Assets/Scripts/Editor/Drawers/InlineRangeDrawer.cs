@@ -12,7 +12,7 @@ using UnityEngine;
 [CustomPropertyDrawer(typeof(HalfRange))]
 [CustomPropertyDrawer(typeof(FloatRange))]
 [CustomPropertyDrawer(typeof(DoubleRange))]
-public class InlineRangeDrawer : PropertyDrawer
+public sealed class InlineRangeDrawer : PropertyDrawer
 {
     public override void OnGUI(Rect position, SerializedProperty property, GUIContent label)
     {

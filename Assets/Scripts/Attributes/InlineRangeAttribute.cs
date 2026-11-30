@@ -1,6 +1,5 @@
 ﻿using System;
 using UnityEngine;
 
-
 [AttributeUsage(AttributeTargets.Struct)]
-public class InlineRangeAttribute : PropertyAttribute { }
+public sealed class InlineRangeAttribute : PropertyAttribute { }
