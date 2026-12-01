@@ -14,7 +14,9 @@ namespace Fire_Pixel.Networking
 
         private event Action internalAction;
         private double executeAtServerTime;
+#if ENABLE_DEBUG_SYSTEMS
         private bool isScheduled;
+#endif
 
 
         public void Create()
@@ -46,9 +48,9 @@ namespace Fire_Pixel.Networking
                 DebugLogger.LogError("SyncedAction is already scheduled! You must not call Schedule() twice before it executes.");
                 return;
             }
+            isScheduled = true;
 #endif
             executeAtServerTime = timeStamp;
-            isScheduled = true;
 
             CallbackScheduler.UnRegisterCallback(OnNetworkTick, CallbackType.NetworkTick);
         }
@@ -57,7 +59,9 @@ namespace Fire_Pixel.Networking
             if (NetworkManager.Singleton.LocalTime.Time >= executeAtServerTime)
             {
                 internalAction?.Invoke();
+#if ENABLE_DEBUG_SYSTEMS
                 isScheduled = false;
+#endif
 
                 CallbackScheduler.RegisterCallback(OnNetworkTick, CallbackType.NetworkTick);
             }

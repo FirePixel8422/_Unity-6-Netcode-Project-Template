@@ -1,3 +1,4 @@
+using System;
 using Unity.Services.Authentication;
 using Unity.Services.Core;
 using UnityEngine;
@@ -12,9 +13,15 @@ namespace Fire_Pixel.Networking
 
         private async void Awake()
         {
-            await UnityServices.InitializeAsync();
+            InitializationOptions options = new InitializationOptions();
+            string profile = $"Player{UnityEngine.Random.Range(0, int.MaxValue)}";
+            options.SetProfile(profile);
 
-            //AuthenticationService.Instance.SignOut();
+            await UnityServices.InitializeAsync(options);
+
+#if ENABLE_DEBUG_SYSTEMS
+            AuthenticationService.Instance.SignOut();
+#endif
 
             await AuthenticationService.Instance.SignInAnonymouslyAsync();
 

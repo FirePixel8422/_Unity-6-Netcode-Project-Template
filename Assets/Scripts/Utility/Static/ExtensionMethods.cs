@@ -5,6 +5,7 @@ using Unity.Collections;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Video;
 using Object = UnityEngine.Object;
 using Random = UnityEngine.Random;
 
@@ -250,40 +251,90 @@ public static class ExtensionMethods
     #endregion
 
 
-    #region PlayClip with Pitch and Clip overloads for AudioSource
+    #region AudioSource clip, pitch and volume support.
 
     /// <summary>
-    /// Lets AudioSource play selected clip with selected pitch
+    /// Play with <paramref name="pitch"/> and <paramref name="volume"/>. (Not using custom pitch and/or volume uses <paramref name="source"/>s current pitch and/or volume).
     /// </summary>
-    public static void PlayClipWithPitch(this AudioSource source, AudioClip clip, float pitch)
+    public static void Play(this AudioSource source, float pitch = -1, float volume = -1)
+    {
+        if (pitch != -1)
+            source.pitch = pitch;
+
+        if (volume != -1)
+            source.volume = volume;
+
+        source.Play();
+    }
+    /// <summary>
+    /// Play <paramref name="clip"/> with <paramref name="pitch"/> and <paramref name="volume"/>. (Not using custom pitch and/or volume uses <paramref name="source"/>s current pitch and/or volume).
+    /// </summary>
+    public static void Play(this AudioSource source, AudioClip clip, float pitch = -1, float volume = -1)
     {
         source.clip = clip;
-        source.pitch = pitch;
+
+        if (pitch != -1)
+            source.pitch = pitch;
+
+        if (volume != -1)
+            source.volume = volume;
+
         source.Play();
     }
+
     /// <summary>
-    /// Lets AudioSource play with selected pitch
+    /// PlayOneShot with <paramref name="pitch"/> and <paramref name="volume"/>. (Not using custom pitch and/or volume uses <paramref name="source"/>s current pitch and/or volume).
     /// </summary>
-    public static void PlayWithPitch(this AudioSource source, float pitch)
+    public static void PlayOneShot(this AudioSource source, float pitch = -1, float volume = -1)
     {
-        source.pitch = pitch;
-        source.Play();
-    }
-    /// <summary>
-    /// Lets AudioSource play with selected pitch
-    /// </summary>
-    public static void PlayOneShotWithPitch(this AudioSource source, float pitch)
-    {
-        source.pitch = pitch;
+        if (pitch != -1)
+            source.pitch = pitch;
+
+        if (volume != -1)
+            source.volume = volume;
+
         source.PlayOneShot(source.clip);
     }
     /// <summary>
-    /// Lets AudioSource play selected clip with selected pitch
+    /// PlayOneShot <paramref name="clip"/> with <paramref name="pitch"/> and <paramref name="volume"/>. (Not using custom pitch and/or volume uses <paramref name="source"/>s current pitch and/or volume).
     /// </summary>
-    public static void PlayOneShotClipWithPitch(this AudioSource source, AudioClip clip, float pitch)
+    public static void PlayOneShot(this AudioSource source, AudioClip clip, float pitch = -1, float volume = -1)
     {
-        source.pitch = pitch;
+        if (pitch != -1)
+            source.pitch = pitch;
+
+        if (volume != -1)
+            source.volume = volume;
+
         source.PlayOneShot(clip);
+    }
+
+    #endregion
+
+
+    #region VideoPlayer clip and playbackSpeed support.
+
+    /// <summary>
+    /// Play with <paramref name="playbackSpeed"/>. (Not using custom playbackSpeed uses <paramref name="source"/>s current playbackSpeed).
+    /// </summary>
+    public static void Play(this VideoPlayer source, float playbackSpeed = -1)
+    {
+        if (playbackSpeed != -1)
+            source.playbackSpeed = playbackSpeed;
+
+        source.Play();
+    }
+    /// <summary>
+    /// Play <paramref name="clip"/> with <paramref name="playbackSpeed"/>. (Not using custom playbackSpeed uses <paramref name="source"/>s current playbackSpeed).
+    /// </summary>
+    public static void Play(this VideoPlayer source, VideoClip clip, float playbackSpeed = -1)
+    {
+        source.clip = clip;
+
+        if (playbackSpeed != -1)
+            source.playbackSpeed = playbackSpeed;
+
+        source.Play();
     }
 
     #endregion

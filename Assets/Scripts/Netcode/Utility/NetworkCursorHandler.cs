@@ -1,5 +1,6 @@
 using Fire_Pixel.Utility;
 using System.Runtime.InteropServices;
+using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -41,6 +42,14 @@ public class NetworkCursorHandler : MonoBehaviour
             img.enabled = true;
             CallbackScheduler.RegisterCallback(OnUpdateNonOwner, CallbackType.Update);
         }
+
+        NetworkManager.Singleton.OnPreShutdown += Cleanup;
+    }
+    private void OnDestroy() => Cleanup();
+    private void Cleanup()
+    {
+        CallbackScheduler.UnRegisterCallback(OnUpdateOwner, CallbackType.Update);
+        CallbackScheduler.UnRegisterCallback(OnUpdateNonOwner, CallbackType.Update);
     }
 
     private void ApplyWindowsCursorScale()
@@ -76,11 +85,5 @@ public class NetworkCursorHandler : MonoBehaviour
     public void RecieveMousePosition_Local(Vector2 finalMousePos)
     {
         targetRecievedPosition = finalMousePos + hotspot;
-    }
-
-    private void OnDestroy()
-    {
-        CallbackScheduler.UnRegisterCallback(OnUpdateOwner, CallbackType.Update);
-        CallbackScheduler.UnRegisterCallback(OnUpdateNonOwner, CallbackType.Update);
     }
 }

@@ -10,9 +10,6 @@ GameObject:
   m_Component:
   - component: {fileID: 8360594051184221859}
   - component: {fileID: 917007946893999075}
-  - component: {fileID: 4632173753953904272}
-  - component: {fileID: 1459675821888601271}
-  - component: {fileID: 1842494467557109432}
   - component: {fileID: 3860541492353823203}
   m_Layer: 0
   m_Name: Net_MatchManager
@@ -63,53 +60,6 @@ MonoBehaviour:
   AutoObjectParentSync: 1
   SyncOwnerTransformWhenParented: 1
   AllowOwnerToParent: 0
---- !u!114 &4632173753953904272
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5175170958893108009}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 91a1fa07f73e0c042ad708022afa479c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::TurnManager
-  ShowTopMostFoldoutHeaderGroup: 1
-  turnTimeLeftText: {fileID: 0}
-  turnTimerActiveColor: {r: 1, g: 1, b: 1, a: 1}
-  turnTimerLowColor: {r: 0.9411765, g: 0.34509805, b: 0.30980393, a: 1}
---- !u!114 &1459675821888601271
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5175170958893108009}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0dacef702faba7a4a80c35a661a56f30, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Fire_Pixel.Networking.PlayerNameDisplayer
-  ShowTopMostFoldoutHeaderGroup: 1
-  localNameText: {fileID: 0}
-  oponnentNameText: {fileID: 0}
---- !u!114 &1842494467557109432
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5175170958893108009}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7106d8d319e269f499eeb73dd7ffdfe8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Fire_Pixel.Networking.PingChecker
-  ShowTopMostFoldoutHeaderGroup: 1
-  pingtext: {fileID: 0}
-  updateInterval: 1
-  halveRTT: 1
 --- !u!114 &3860541492353823203
 MonoBehaviour:
   m_ObjectHideFlags: 0

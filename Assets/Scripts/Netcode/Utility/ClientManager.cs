@@ -43,9 +43,7 @@ namespace Fire_Pixel.Networking
         /// </summary>
         public static void SetPlayerIdDataArray_OnServer(PlayerIdDataArray newValue)
         {
-#if ENABLE_DEBUG_SYSTEMS
             DebugLogger.LogError("SetPlayerIdDataArray_OnServer called on non server Client, this should only be called from the server!", Instance.IsServer == false);
-#endif
             Instance.playerIdDataArray.Value = newValue;
         }
         
@@ -236,9 +234,7 @@ namespace Fire_Pixel.Networking
                 PlayerCount = NetworkManager.ConnectedClients.Count,
             });
 
-#if ENABLE_DEBUG_SYSTEMS
             DebugLogger.Log("Player " + GetClientGameId(clientNetworkId) + ", (NetworkId: " + clientNetworkId + "), connected to server!", LogDebugInfo);
-#endif
         }
 
         /// <summary>
@@ -246,9 +242,7 @@ namespace Fire_Pixel.Networking
         /// </summary>
         private void OnClientDisconnected_OnServer(ulong clientNetworkId)
         {
-#if ENABLE_DEBUG_SYSTEMS
             DebugLogger.Log("Player " + GetClientGameId(clientNetworkId) + ", (NetworkId: " + clientNetworkId + "), disconnected from server", LogDebugInfo);
-#endif
 
             // If the diconnecting client is the host dont update data, the server is shut down anyways.
             if (clientNetworkId == 0) return;

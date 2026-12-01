@@ -19,9 +19,7 @@ namespace Fire_Pixel.Networking
         private static Coroutine heartBeatCo;
 #pragma warning restore UDR0001
 
-#if ENABLE_DEBUG_SYSTEMS
         private static bool LogDebugInfo => ClientManager.Instance.LogDebugInfo;
-#endif
 
 
         /// <summary>
@@ -97,9 +95,7 @@ namespace Fire_Pixel.Networking
 
                     CurrentLobby = await LobbyService.Instance.UpdateLobbyAsync(lobbyId, updateOptions);
 
-#if ENABLE_DEBUG_SYSTEMS
                     DebugLogger.Log($"Lobby updated: {key} = {value}", LogDebugInfo);
-#endif
                 }
                 else
                 {
