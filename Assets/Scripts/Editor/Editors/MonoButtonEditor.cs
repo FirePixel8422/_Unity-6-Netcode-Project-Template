@@ -1,4 +1,5 @@
-﻿using UnityEditor;
+﻿using Unity.Netcode;
+using UnityEditor;
 using UnityEngine;
 
 namespace Fire_Pixel.Utility
@@ -33,4 +34,7 @@ namespace Fire_Pixel.Utility
             serializedObject.ApplyModifiedProperties();
         }
     }
+
+    [CustomEditor(typeof(NetworkBehaviour), true)]
+    public class NetworkButtonEditor : MonoButtonEditor { }
 }

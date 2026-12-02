@@ -1,30 +1,31 @@
 ﻿using System;
-using System.Linq;
 using UnityEngine;
 
 namespace Fire_Pixel.Utility
 {
     public static class ScheduleHandler
     {
-#pragma warning disable UDR0001
-        private static IQueue[] _queues;
-        private static int _queueCount;
-
+//#pragma warning disable UDR0001
+        private static ExposedList<IQueue> _queues;
         private static ScheduleConfig _scheduleConfig;
-#pragma warning restore UDR0001
+//#pragma warning restore UDR0001
 
         private const string POOL_CONFIGS_KEY = "ScheduleConfig";
-        public const bool ENABLE_DEBUG = true;
+        private const bool ENABLE_DEBUG = true;
 
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Init()
         {
             if (!SaveData.TryGet(POOL_CONFIGS_KEY, out _scheduleConfig))
-                _scheduleConfig = new ScheduleConfig { TypeAllocations = new ExposedList<TypeAllocation>() };
+            {
+                _scheduleConfig = new ScheduleConfig(0);
+            }
 
             int typeCount = _scheduleConfig.TypeAllocations.Count;
-            _queues = new IQueue[typeCount];
-            _queueCount = 0;
+
+            _queues?.Clear();
+            _queues = new ExposedList<IQueue>(typeCount);
 
             for (int i = 0; i < typeCount; i++)
             {
@@ -49,7 +50,7 @@ namespace Fire_Pixel.Utility
         public static void Update()
         {
             float time = Time.time;
-            for (int i = 0; i < _queues.Length; i++)
+            for (int i = 0; i < _queues.Count; i++)
             {
                 _queues[i].Update(time);
             }
@@ -58,23 +59,14 @@ namespace Fire_Pixel.Utility
         private static ScheduleQueue CreatePool(int capacity)
         {
             ScheduleQueue queue = new ScheduleQueue(capacity);
-            _queues[_queueCount++] = queue;
+            _queues.Add(queue);
             return queue;
         }
         private static ScheduleQueue<T> CreatePool<T>(int capacity)
         {
             ScheduleQueue<T> queue = new ScheduleQueue<T>(capacity);
-            _queues[_queueCount++] = queue;
+            _queues.Add(queue);
             return queue;
-        }
-
-        private static void ReSizePool(int capacity)
-        {
-            ScheduleQueue.Instance.Resize(capacity);
-        }
-        private static void ReSizePool<T>(int capacity)
-        {
-            ScheduleQueue<T>.Instance.Resize(capacity);
         }
 
         public static void Schedule(Action callback, float delay, int groupId = 0)
@@ -117,22 +109,22 @@ namespace Fire_Pixel.Utility
             private CallbackEntry[] _entryList;
             private int _entryCount;
 
-
             public ScheduleQueue(int capacity)
             {
                 Instance = this;
                 _entryList = new CallbackEntry[capacity];
+
+                DebugLogger.LogWarning($"Created new SchedulePool for: 'void (parameterless)'", ENABLE_DEBUG);
             }
+
             public void Resize(int newCapacity)
             {
                 Array.Resize(ref _entryList, newCapacity);
 
                 _scheduleConfig.UpdateTypeConfig(null, newCapacity);
-                SaveData.Set(POOL_CONFIGS_KEY, _scheduleConfig);
 
                 DebugLogger.LogWarning($"Resized SchedulePool for: 'void (parameterless)' to '{newCapacity}'", ENABLE_DEBUG);
             }
-
             public void Add(Action callback, float invokeTime, int groupId)
             {
                 if (_entryCount == _entryList.Length)
@@ -141,6 +133,7 @@ namespace Fire_Pixel.Utility
                 }
                 _entryList[_entryCount++].Init(callback, invokeTime, groupId);
             }
+
             public void Update(float time)
             {
                 for (int i = _entryCount; i >= 0; i--)
@@ -163,22 +156,22 @@ namespace Fire_Pixel.Utility
             private CallbackEntry<T>[] _entryList;
             private int _entryCount;
 
-
             public ScheduleQueue(int capacity)
             {
                 Instance = this;
                 _entryList = new CallbackEntry<T>[capacity];
+
+                DebugLogger.LogWarning($"Created new SchedulePool for: '{typeof(T).Name}'", ENABLE_DEBUG);
             }
+
             public void Resize(int newCapacity)
             {
                 Array.Resize(ref _entryList, newCapacity);
 
                 _scheduleConfig.UpdateTypeConfig(typeof(T), newCapacity);
-                SaveData.Set(POOL_CONFIGS_KEY, _scheduleConfig);
 
-                DebugLogger.LogWarning($"Resized SchedulePool for: '{nameof(T)}' to '{newCapacity}'", ENABLE_DEBUG);
+                DebugLogger.LogWarning($"Resized SchedulePool for: '{typeof(T).Name}' to '{newCapacity}'", ENABLE_DEBUG);
             }
-
             public void Add(Action<T> callback, T param, float invokeTime, int groupId)
             {
                 if (_entryCount == _entryList.Length)
@@ -187,6 +180,7 @@ namespace Fire_Pixel.Utility
                 }
                 _entryList[_entryCount++].Init(callback, param, invokeTime, groupId);
             }
+
             public void Update(float time)
             {
                 for (int i = _entryCount; i >= 0; i--)
@@ -198,13 +192,13 @@ namespace Fire_Pixel.Utility
             }
         }
 
-        //Maybe move Resize logic
-        //Maybe move Resize logic
-        //Maybe move Resize logic
-        //Maybe move Resize logic
-        //Maybe move Resize logic
-        //Maybe move Resize logic
-        //Maybe move Resize logic
+        // Maybe move Resize logic?
+        // Maybe move Resize logic?
+        // Maybe move Resize logic?
+        // Maybe move Resize logic?
+        // Maybe move Resize logic?
+        // Maybe move Resize logic?
+        // Maybe move Resize logic?
 
         public struct CallbackEntry
         {
@@ -251,11 +245,11 @@ namespace Fire_Pixel.Utility
             }
         }
 
-        [System.Serializable]
+        [Serializable]
         public struct TypeAllocation
         {
-            public string TypeName;
-            public int Capacity;
+            public string TypeName { get; private set; }
+            public int Capacity { get; private set; }
 
             public TypeAllocation(Type type, int capacity)
             {
@@ -263,11 +257,15 @@ namespace Fire_Pixel.Utility
                 Capacity = capacity;
             }
         }
-        [System.Serializable]
+        [Serializable]
         public struct ScheduleConfig
         {
-            public ExposedList<TypeAllocation> TypeAllocations;
+            public ExposedList<TypeAllocation> TypeAllocations { get; private set; }
 
+            public ScheduleConfig(int capacity)
+            {
+                TypeAllocations = new ExposedList<TypeAllocation>(capacity);
+            }
 
             public readonly void AddTypeConfig(Type type)
             {
@@ -282,6 +280,7 @@ namespace Fire_Pixel.Utility
                     if (TypeAllocations[i].TypeName != typeName) continue;
 
                     TypeAllocations[i] = new TypeAllocation(type, capacity);
+                    SaveData.Set(POOL_CONFIGS_KEY, _scheduleConfig);
                     return;
                 }
             }
