@@ -35,12 +35,12 @@ public class NetworkCursorHandler : MonoBehaviour
         if (owner)
         {
             img.enabled = false;
-            CallbackScheduler.RegisterCallback(OnUpdateOwner, CallbackType.Update);
+            CallbackManager.RegisterCallback(OnUpdateOwner, CallbackType.Update);
         }
         else
         {
             img.enabled = true;
-            CallbackScheduler.RegisterCallback(OnUpdateNonOwner, CallbackType.Update);
+            CallbackManager.RegisterCallback(OnUpdateNonOwner, CallbackType.Update);
         }
 
         NetworkManager.Singleton.OnPreShutdown += Cleanup;
@@ -48,8 +48,8 @@ public class NetworkCursorHandler : MonoBehaviour
     private void OnDestroy() => Cleanup();
     private void Cleanup()
     {
-        CallbackScheduler.UnRegisterCallback(OnUpdateOwner, CallbackType.Update);
-        CallbackScheduler.UnRegisterCallback(OnUpdateNonOwner, CallbackType.Update);
+        CallbackManager.UnRegisterCallback(OnUpdateOwner, CallbackType.Update);
+        CallbackManager.UnRegisterCallback(OnUpdateNonOwner, CallbackType.Update);
     }
 
     private void ApplyWindowsCursorScale()

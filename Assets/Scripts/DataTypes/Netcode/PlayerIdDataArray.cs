@@ -7,10 +7,7 @@ namespace Fire_Pixel.Networking
     [Tooltip("Netcode friendly array to store client data (clientId (also called networkId), gameId (the Xth client this is in the lobby -1), > (SERVER ONLY) > username string and guid (unique player id string for LobbySystem)")]
     public struct PlayerIdDataArray : INetworkSerializable
     {
-        [Header("[0] = 2? client with networkId 2 is client 0")]
         [SerializeField] private ulong[] networkIds;
-
-        [Header("Total clients in server that are setup by game/team id system")]
         [SerializeField] private int playerCount;
         public readonly int PlayerCount => playerCount;
 

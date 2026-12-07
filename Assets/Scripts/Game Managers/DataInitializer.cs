@@ -1,5 +1,4 @@
-﻿using Fire_Pixel.Utility;
-using UnityEngine;
+﻿using UnityEngine;
 
 public class DataInitializer : MonoBehaviour
 {

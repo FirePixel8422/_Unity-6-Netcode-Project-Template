@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Fire_Pixel.Utility
 {
-    public static class ScheduleHandler
+    public static class ScheduleManager
     {
         private static ExposedList<ScheduleQueueBase> _queues;
         private static ScheduleConfig _scheduleConfig;
@@ -40,18 +40,18 @@ namespace Fire_Pixel.Utility
 
                 if (type == null) continue;
 
-                typeof(ScheduleHandler)
+                typeof(ScheduleManager)
                     .GetMethod(nameof(CreateTypedPool), System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static, null, new[] { typeof(int) }, null)
                     .MakeGenericMethod(type)
                     .Invoke(null, new object[] { allocation.Capacity });
             }
 
-            CallbackScheduler.PostInitialized += RegisterToCallbackScheduler;
+            CallbackManager.PostInitialized += RegisterToCallbackScheduler;
         }
         private static void RegisterToCallbackScheduler()
         {
-            CallbackScheduler.UnRegisterCallback(Update, CallbackType.Update);
-            CallbackScheduler.RegisterCallback(Update, CallbackType.Update);
+            CallbackManager.UnRegisterCallback(Update, CallbackType.Update);
+            CallbackManager.RegisterCallback(Update, CallbackType.Update);
         }
 
         #endregion
@@ -152,7 +152,7 @@ namespace Fire_Pixel.Utility
         #region Extension Methods (MB)
 
         /// <summary>
-        /// Schedule function <paramref name="callback"/> to execute after <paramref name="delay"/> seconds. Schedules a Callback on <see cref="ScheduleHandler"/> with groupId: <see cref="MonoBehaviour"/>.InstanceID.
+        /// Schedule function <paramref name="callback"/> to execute after <paramref name="delay"/> seconds. Schedules a Callback on <see cref="ScheduleManager"/> with groupId: <see cref="MonoBehaviour"/>.InstanceID.
         /// </summary>
         /// <returns>The created and scheduled <see cref="CallbackEntryBase"/>.</returns>
         public static CallbackEntryBase Schedule(this MonoBehaviour mb, Action callback, float delay)
@@ -161,7 +161,7 @@ namespace Fire_Pixel.Utility
         }
 
         /// <summary>
-        /// Cancel all scheduled <see cref="CallbackEntryBase"/>'s on <see cref="ScheduleHandler"/> with groupId: <see cref="MonoBehaviour"/>.InstanceID.
+        /// Cancel all scheduled <see cref="CallbackEntryBase"/>'s on <see cref="ScheduleManager"/> with groupId: <see cref="MonoBehaviour"/>.InstanceID.
         /// </summary>
         public static void CancelAllSchedules(this MonoBehaviour mb)
         {

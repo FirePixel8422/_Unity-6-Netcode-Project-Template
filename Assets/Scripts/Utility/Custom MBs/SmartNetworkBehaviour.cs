@@ -37,7 +37,7 @@ namespace Fire_Pixel.Networking
                 isPostSpawnReady = true;
             };
 
-            CallbackScheduler.RegisterCallback(OnNetworkTick, CallbackType.NetworkTick);
+            CallbackManager.RegisterCallback(OnNetworkTick, CallbackType.NetworkTick);
         }
         protected virtual void Start()
         {
@@ -66,7 +66,7 @@ namespace Fire_Pixel.Networking
         {
             if (!IsSpawned) return;
 
-            CallbackScheduler.RegisterCallback(OnNetworkTick, CallbackType.NetworkTick);
+            CallbackManager.RegisterCallback(OnNetworkTick, CallbackType.NetworkTick);
         }
     }
 }

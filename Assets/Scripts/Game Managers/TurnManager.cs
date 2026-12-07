@@ -67,7 +67,7 @@ namespace Fire_Pixel.Networking
             if (IsMyTurn)
             {
                 turnTimeLeft = TIME_PER_TURN;
-                CallbackScheduler.RegisterCallback(OnUpdateTimer, CallbackType.Update);
+                CallbackManager.RegisterCallback(OnUpdateTimer, CallbackType.Update);
 
                 TurnStarted?.Invoke();
             }
@@ -80,7 +80,7 @@ namespace Fire_Pixel.Networking
         public void EndTurnTimer()
         {
             turnTimeLeftText.text = "-";
-            CallbackScheduler.RegisterCallback(OnUpdateTimer, CallbackType.Update);
+            CallbackManager.RegisterCallback(OnUpdateTimer, CallbackType.Update);
         }
         private void OnUpdateTimer()
         {

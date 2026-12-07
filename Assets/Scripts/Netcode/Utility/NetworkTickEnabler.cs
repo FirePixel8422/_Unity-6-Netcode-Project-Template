@@ -5,7 +5,7 @@ public class NetworkTickEnabler : NetworkBehaviour
 {
     public override void OnNetworkSpawn()
     {
-        CallbackScheduler.EnableNetworkTickEvent();
+        CallbackManager.EnableNetworkTickEvent();
         Destroy(this);
     }
 }

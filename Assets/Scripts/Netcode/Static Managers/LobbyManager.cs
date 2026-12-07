@@ -13,7 +13,7 @@ namespace Fire_Pixel.Networking
     {
         public static Lobby CurrentLobby { get; private set; }
         public static string LobbyId => CurrentLobby.Id;
-        public static string LobbyCode => CurrentLobby.Data[LobbyMaker.JOINCODE_STR].Value;
+        public static string LobbyCode => CurrentLobby.Data[LobbyMaker.JOINCODE_KEY].Value;
 
 #pragma warning disable UDR0001
         private static Coroutine heartBeatCo;
@@ -51,7 +51,7 @@ namespace Fire_Pixel.Networking
                 heartBeatCo = null;
             }
 
-            _ = UpdateLobbyDataAsync(LobbyId, LobbyMaker.LOBBY_TERMINATED_STR, "true");
+            _ = UpdateLobbyDataAsync(LobbyId, LobbyMaker.LOBBY_TERMINATED_KEY, "true");
             _ = LobbyService.Instance.DeleteLobbyAsync(LobbyId);
         }
 
@@ -119,7 +119,7 @@ namespace Fire_Pixel.Networking
             while (true)
             {
                 _ = LobbyService.Instance.SendHeartbeatPingAsync(lobbyId);
-                _ = UpdateLobbyDataAsync(lobbyId, LobbyMaker.LOBBY_LAST_HEARTBEAT_STR, DateTime.UtcNow.Ticks.ToString());
+                _ = UpdateLobbyDataAsync(lobbyId, LobbyMaker.LOBBY_LAST_HEARTBEAT_KEY, DateTime.UtcNow.Ticks.ToString());
 
                 yield return delay;
             }

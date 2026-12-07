@@ -25,7 +25,6 @@ namespace Fire_Pixel.Networking
         }
 
 
-        [Header("Scene to load when joining or creating a lobby\nLeave empty for no scene load")]
         [SerializeField] private string nextSceneName = "Pre-MainGame";
         [SerializeField] private GameObject invisibleScreenCover;
         [SerializeField] private GameObject rejoinMenu;
@@ -34,20 +33,20 @@ namespace Fire_Pixel.Networking
         [SerializeField] private bool instaLoadSceneOnHost = true;
 
         private CancellationTokenSource lobbySearchCts;
-        private bool inSearchLobbyScreen = false;
+        private bool inSearchLobbyScreen;
 
-        public const string JOINCODE_STR = "JoinCode";
-        public const string LOBBY_TERMINATED_STR = "LobbyTerminated";
-        public const string LOBBY_LAST_HEARTBEAT_STR = "LobbyLastHeartbeatUTC";
+        public const string JOINCODE_KEY = "JoinCode";
+        public const string LOBBY_TERMINATED_KEY = "LobbyTerminated";
+        public const string LOBBY_LAST_HEARTBEAT_KEY = "LobbyLastHeartbeatUTC";
 
         public const string PLAYER_GUID_KEY = "PlayerGUID.fpx";
         public const string REJOIN_DATA_KEY = "RejoinData.fpx";
 
 
-        private void Start()
+        private async void Start()
         {
-            _ = InitializeAsync();
-            _ = SearchLobbiesTimerAsync();
+            await InitializeAsync();
+            await SearchLobbiesTimerAsync();
         }
         private async Task InitializeAsync()
         {
@@ -64,7 +63,7 @@ namespace Fire_Pixel.Networking
                 SaveData.Set(PLAYER_GUID_KEY, newGUID);
             }
 
-            if (SaveData.TryGet<string>(REJOIN_DATA_KEY, out string lastJoinedLobbyId))
+            if (SaveData.TryGet(REJOIN_DATA_KEY, out string lastJoinedLobbyId))
             {
                 try
                 {
@@ -72,8 +71,8 @@ namespace Fire_Pixel.Networking
 
                     bool lobbyAlive =
                         lobby != null &&
-                        lobby.Data[LOBBY_TERMINATED_STR].Value == "false" &&
-                        DateTime.UtcNow.Ticks - long.Parse(lobby.Data[LOBBY_LAST_HEARTBEAT_STR].Value) < TimeSpan.FromSeconds(30).Ticks;
+                        lobby.Data[LOBBY_TERMINATED_KEY].Value == "false" &&
+                        DateTime.UtcNow.Ticks - long.Parse(lobby.Data[LOBBY_LAST_HEARTBEAT_KEY].Value) < TimeSpan.FromSeconds(30).Ticks;
 
                     if (lobbyAlive)
                     {
@@ -87,7 +86,7 @@ namespace Fire_Pixel.Networking
                         SaveData.Delete(REJOIN_DATA_KEY);
 
                         DebugLogger.Log("Lobby is null", lobby == null);
-                        DebugLogger.Log("Heartbeat: " + long.Parse(lobby.Data[LOBBY_LAST_HEARTBEAT_STR].Value));
+                        DebugLogger.Log("Heartbeat: " + long.Parse(lobby.Data[LOBBY_LAST_HEARTBEAT_KEY].Value));
                         DebugLogger.Log("Global: " + DateTime.UtcNow.Ticks);
                     }
                 }
@@ -97,6 +96,11 @@ namespace Fire_Pixel.Networking
                     SaveData.Delete(REJOIN_DATA_KEY);
                 }
             }
+        }
+
+        private void OnDestroy()
+        {
+            lobbySearchCts?.Cancel();
         }
 
         public void SetMenuState(bool _inSearchLobbyScreen)
@@ -170,17 +174,17 @@ namespace Fire_Pixel.Networking
                     Data = new Dictionary<string, DataObject>()
                     {
                         {
-                            JOINCODE_STR, new DataObject(
+                            JOINCODE_KEY, new DataObject(
                             visibility: DataObject.VisibilityOptions.Public,
                             value: _hostData.JoinCode)
                         },
                         {
-                            LOBBY_TERMINATED_STR, new DataObject(
+                            LOBBY_TERMINATED_KEY, new DataObject(
                             visibility: DataObject.VisibilityOptions.Public,
                             value: "false")
                         },
                         {
-                            LOBBY_LAST_HEARTBEAT_STR, new DataObject(
+                            LOBBY_LAST_HEARTBEAT_KEY, new DataObject(
                             visibility: DataObject.VisibilityOptions.Public,
                             value: "0")
                         },
@@ -210,9 +214,7 @@ namespace Fire_Pixel.Networking
             catch (LobbyServiceException e)
             {
                 invisibleScreenCover?.SetActive(false);
-
                 DebugLogger.Log(e.ToString());
-
                 return false;
             }
         }
@@ -252,7 +254,7 @@ namespace Fire_Pixel.Networking
 
                 LobbyManager.SetLobbyData(lobby, false);
 
-                string joinCode = lobby.Data[JOINCODE_STR].Value;
+                string joinCode = lobby.Data[JOINCODE_KEY].Value;
                 JoinAllocation allocation = await RelayService.Instance.JoinAllocationAsync(joinCode);
 
 
@@ -283,7 +285,6 @@ namespace Fire_Pixel.Networking
             {
                 invisibleScreenCover?.SetActive(false);
                 DebugLogger.Log(e.ToString());
-
                 return false;
             }
         }
@@ -325,7 +326,6 @@ namespace Fire_Pixel.Networking
             catch (LobbyServiceException e)
             {
                 DebugLogger.Log(e.ToString());
-
                 return (false, null);
             }
         }
@@ -343,14 +343,11 @@ namespace Fire_Pixel.Networking
 
             try
             {
-                Lobby lobby = await LobbyService.Instance.JoinLobbyByIdAsync(lobbyId);//, new JoinLobbyByIdOptions
-                //{
-                //    Player = new Player(ClientManager.LocalPlayerGUID)
-                //});
+                Lobby lobby = await LobbyService.Instance.JoinLobbyByIdAsync(lobbyId);
 
                 LobbyManager.SetLobbyData(lobby);
 
-                string joinCode = lobby.Data[JOINCODE_STR].Value;
+                string joinCode = lobby.Data[JOINCODE_KEY].Value;
                 JoinAllocation allocation = await RelayService.Instance.JoinAllocationAsync(joinCode);
 
                 RelayJoinData _joinData = new RelayJoinData
@@ -373,15 +370,12 @@ namespace Fire_Pixel.Networking
                     _joinData.HostConnectionData);
 
                 NetworkManager.Singleton.StartClient();
-
                 return true;
             }
             catch (LobbyServiceException e)
             {
                 invisibleScreenCover?.SetActive(false);
-
-                DebugLogger.Log(e.ToString());
-
+                DebugLogger.Log(e);
                 return false;
             }
         }
@@ -392,7 +386,7 @@ namespace Fire_Pixel.Networking
             {
                 Lobby lobby = await LobbyService.Instance.ReconnectToLobbyAsync(lobbyId);
 
-                string joinCode = lobby.Data[JOINCODE_STR].Value;
+                string joinCode = lobby.Data[JOINCODE_KEY].Value;
                 JoinAllocation allocation = await RelayService.Instance.JoinAllocationAsync(joinCode);
 
                 RelayJoinData _joinData = new RelayJoinData
@@ -421,17 +415,9 @@ namespace Fire_Pixel.Networking
             catch (Exception e)
             {
                 invisibleScreenCover?.SetActive(false);
-
                 DebugLogger.Log(e.ToString());
-
                 return false;
             }
-        }
-
-
-        private void OnDestroy()
-        {
-            lobbySearchCts?.Cancel();
         }
     }
 }

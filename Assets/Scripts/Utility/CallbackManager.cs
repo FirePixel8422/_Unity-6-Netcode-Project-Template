@@ -13,7 +13,7 @@ namespace Fire_Pixel.Utility
     /// Handles callbacks and batches them for every script by an event based register system.
     /// Does not guarantee order!!
     /// </summary>
-    public static class CallbackScheduler
+    public static class CallbackManager
     {
         public static StickyAction PostInitialized = new();
 

@@ -52,7 +52,7 @@ namespace Fire_Pixel.Networking
 #endif
             executeAtServerTime = timeStamp;
 
-            CallbackScheduler.UnRegisterCallback(OnNetworkTick, CallbackType.NetworkTick);
+            CallbackManager.UnRegisterCallback(OnNetworkTick, CallbackType.NetworkTick);
         }
         private void OnNetworkTick()
         {
@@ -63,7 +63,7 @@ namespace Fire_Pixel.Networking
                 isScheduled = false;
 #endif
 
-                CallbackScheduler.RegisterCallback(OnNetworkTick, CallbackType.NetworkTick);
+                CallbackManager.RegisterCallback(OnNetworkTick, CallbackType.NetworkTick);
             }
         }
         public static SyncedAction operator +(SyncedAction e, Action action)
