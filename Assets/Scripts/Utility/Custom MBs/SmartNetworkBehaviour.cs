@@ -11,35 +11,21 @@ namespace Fire_Pixel.Networking
         public bool IsNetworkSystemInitilized { get; private set; }
         private bool isPostSpawnReady;
 
-
-        #region Usefull quick acces to data
-
-        /// <summary>
-        /// Pointer to <see cref="NetworkManager.LocalClientId"/>
-        /// </summary>
+        /// <summary>Direct access <see cref="ClientManager.LocalClientId"/></summary>
         public static ulong LocalClientNetworkId => NetworkManager.Singleton.LocalClientId;
 
-        /// <summary>
-        /// Pointer to <see cref="ClientManager.LocalClientGameId"/>
-        /// </summary>
+        /// <summary>Direct access <see cref="ClientManager.LocalClientGameId"/></summary>
         public static int LocalClientGameId => ClientManager.LocalClientGameId;
 
-        /// <summary>
-        /// Pointer to <see cref="ClientManager.LocalUserName"/>
-        /// </summary>
+        /// <summary>Direct access <see cref="ClientManager.LocalUserName"/></summary>
         public static string LocalUserName => ClientManager.LocalUserName;
 
-        /// <summary>
-        /// Pointer to <see cref="ClientManager.LocalClientGameId"/>
-        /// </summary>
+        /// <summary>Direct access <see cref="ClientManager.LocalPlayerGUID"/></summary>
         public static string LocalClientGUID => ClientManager.LocalPlayerGUID;
-
-        #endregion
-
 
         public override void OnNetworkSpawn()
         {
-            ClientManager.PostInitialized += () => 
+            ClientManager.PostInitialized += () =>
             {
                 IsNetworkSystemInitilized = true;
                 OnNetworkSystemsSetup();
@@ -72,9 +58,7 @@ namespace Fire_Pixel.Networking
         /// </summary>
         protected virtual void OnNetworkSystemsSetupPostStart() { }
 
-        /// <summary>
-        /// Called before every network tick (before all scheduled RPCs are executed)
-        /// </summary>
+        /// <summary>Called before every network tick (before all scheduled RPCs are executed)</summary>
         protected virtual void OnNetworkTick() { }
 
 

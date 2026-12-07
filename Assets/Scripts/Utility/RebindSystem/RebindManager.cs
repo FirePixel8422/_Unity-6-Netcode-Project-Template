@@ -9,7 +9,7 @@ public class RebindManager : MonoBehaviour
     public static RebindManager Instance { get; private set; }
 
 #pragma warning disable UDR0001
-    public static OneTimeAction PostRebindsLoaded = new OneTimeAction();
+    public static StickyAction PostRebindsLoaded = new StickyAction();
 #pragma warning restore UDR0001
 
 
@@ -45,7 +45,7 @@ public class RebindManager : MonoBehaviour
     }
     private void OnDestroy()
     {
-        PostRebindsLoaded = new OneTimeAction();
+        PostRebindsLoaded = new StickyAction();
         CancelRebind();
     }
 
@@ -141,6 +141,7 @@ public class RebindManager : MonoBehaviour
     {
         string json = inputActions.SaveBindingOverridesAsJson();
         SaveData.Set(REBINDS_SAVEDATA, json);
+        _ = SaveData.SaveAsync();
 
         DebugLogger.Log("Rebinds saved.", logRebindOperations);
     }

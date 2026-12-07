@@ -99,7 +99,7 @@ MonoBehaviour:
       playerCount: 0
       usernamesOnServer: []
       guidsOnServer: []
-  LogDebugInfo: 0
+  <LogDebugInfo>k__BackingField: 1
 --- !u!114 &8744314436956157493
 MonoBehaviour:
   m_ObjectHideFlags: 0

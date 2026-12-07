@@ -22,7 +22,7 @@ namespace Fire_Pixel.Networking
         [SerializeField] private NetworkStruct<PlayerIdDataArray> playerIdDataArray = new NetworkStruct<PlayerIdDataArray>();
 
 #pragma warning disable UDR0001
-        public static OneTimeAction PostInitialized = new OneTimeAction();
+        public static StickyAction PostInitialized = new StickyAction();
 #pragma warning restore UDR0001
 
         [field: SerializeField] public bool LogDebugInfo { get; private set; } = true;
@@ -31,7 +31,7 @@ namespace Fire_Pixel.Networking
         #region PlayerIdDataArray var get, set and sync methods
 
         /// <summary>
-        /// Get PlayerIdDataArray Copy (changes on copy wont sync back to clientManager and wont cause a networkSync unless sent back with  <see cref="SetPlayerIdDataArray_OnServer"/>")
+        /// Get PlayerIdDataArray Copy (changes on copy wont sync back to clientManager and wont cause a networkSync unless sent back with <see cref="SetPlayerIdDataArray_OnServer"/>")
         /// </summary>
         public static PlayerIdDataArray GetPlayerIdDataArray()
         {
@@ -39,21 +39,16 @@ namespace Fire_Pixel.Networking
         }
 
         /// <summary>
-        /// Set Value Of PlayerIdDataArray, Must be called from server (Will trigger networkSync)
+        /// Set Value Of PlayerIdDataArray. MUST be called from server (Will trigger networkSync)
         /// </summary>
         public static void SetPlayerIdDataArray_OnServer(PlayerIdDataArray newValue)
         {
             DebugLogger.LogError("SetPlayerIdDataArray_OnServer called on non server Client, this should only be called from the server!", Instance.IsServer == false);
             Instance.playerIdDataArray.Value = newValue;
         }
-        
-        private void SendPlayerIdDataArrayChange_OnServer(PlayerIdDataArray newValue)
-        {
-            ReceivePlayerIdDataArrayRpc(newValue, RpcTarget.Not(0, RpcTargetUse.Temp));
-        }
 
-        [Rpc(SendTo.SpecifiedInParams)]
-        private void ReceivePlayerIdDataArrayRpc(PlayerIdDataArray newValue, RpcParams rpcParams)
+        [Rpc(SendTo.NotServer)]
+        private void BroadcastPlayerIdDataArrayRpc(PlayerIdDataArray newValue)
         {
             playerIdDataArray.Value = newValue;
         }
@@ -64,11 +59,11 @@ namespace Fire_Pixel.Networking
         {
             ulong senderClientNetworkId = rpcParams.Receive.SenderClientId;
 
-            ReceiveSilentPlayerIdDataArrayRpc(playerIdDataArray.Value, RpcTarget.Single(senderClientNetworkId, RpcTargetUse.Temp));
+            SendPlayerIdDataArrayRpc(playerIdDataArray.Value, RpcTarget.Single(senderClientNetworkId, RpcTargetUse.Temp));
         }
 
         [Rpc(SendTo.SpecifiedInParams)]
-        private void ReceiveSilentPlayerIdDataArrayRpc(PlayerIdDataArray newValue, RpcParams rpcParams = default)
+        private void SendPlayerIdDataArrayRpc(PlayerIdDataArray newValue, RpcParams rpcParams = default)
         {
             playerIdDataArray.SilentValue = newValue;
         }
@@ -78,9 +73,8 @@ namespace Fire_Pixel.Networking
 
         #region  OnConnect, OnDisconnect and OnKicked Callbacks
 
-#pragma warning disable UDR0001
         /// <summary>
-        /// Invoked after NetworkManager.OnClientConnected, before updating ClientManager gameId logic.
+        /// Invoked after NetworkManager.OnClientConnected, before updating <see cref="ClientManager"/> gameId logic.
         /// </summary>
         public static event Action<ClientSessionContext> OnClientConnectedCallback;
 
@@ -88,46 +82,29 @@ namespace Fire_Pixel.Networking
         /// Invoked after <see cref="NetworkManager.OnClientDisconnectCallback"/>, before updating <see cref="ClientManager"/> gameId logic.
         /// </summary>
         public static event Action<ClientSessionContext> OnClientDisconnectedCallback;
-#pragma warning restore UDR0001
 
         #endregion
 
 
         #region Usefull Data and LocalClient Data
 
-        /// <summary>
-        /// Local Client gameId, an int ranging from 0 to MaxPlayers-1
-        /// </summary>
+        /// <summary>Local Client gameId, an int ranging from 0 to <see cref="GlobalGameData.MAX_PLAYERS"/>-1</summary>
         public static int LocalClientGameId { get; private set; }
 
-       /// <summary>
-        /// Amount of Players in server that have been setup by ClientManager (game/team ID System)
-        /// </summary>
+        /// <summary>Amount of Players in server that have been setup by <see cref="ClientManager"/> (game/team ID System)</summary>
         public static int PlayerCount => Instance.playerIdDataArray.Value.PlayerCount;
 
-        /// <summary>
-        /// Amount of Players in server that have been setup is 1 higher then the highestPlayerId
-        /// </summary>
-        public static ulong UnAsignedPlayerId => (ulong)Instance.playerIdDataArray.Value.PlayerCount;
+        /// <summary>Amount of Players in server that have been setup == unassignedPlayerId</summary>
+        public static ulong UnAsignedPlayerId => (ulong)PlayerCount;
 
 
-        /// <summary>
-        /// Local Client UserName, value is set by <see cref="PlayerNameHandler"/>
-        /// </summary>
+        /// <summary>Local Client UserName, value is set by <see cref="PlayerNameHandler"/></summary>
         public static string LocalUserName { get; private set; }
-        public static void SetLocalUsername(string name)
-        {
-            LocalUserName = name;
-        }
+        public static void SetLocalUsername(string name) => LocalUserName = name;
 
-        /// <summary>
-        /// Local Player GUID, value is set by loaded or generated through LobbyMaker
-        /// </summary>
+        /// <summary>Local Player GUID, value is set by loaded guid or generated through LobbyMaker</summary>
         public static string LocalPlayerGUID { get; private set; }
-        public static void SetPlayerGUID(string guid)
-        {
-            LocalPlayerGUID = guid;
-        }
+        public static void SetPlayerGUID(string guid) => LocalPlayerGUID = guid;
 
         #endregion
 
@@ -153,19 +130,13 @@ namespace Fire_Pixel.Networking
 
         #region Get Player Data From PlayerIdDataArray Methods
 
-        /// <summary>
-        /// Turn GameId into NetworkId
-        /// </summary>
+        /// <summary>Turn GameId into NetworkId</summary>
         public static ulong GetClientNetworkId(int gameId) => Instance.playerIdDataArray.Value.GetPlayerNetworkId(gameId);
 
-        /// <summary>
-        /// Turn NetworkId into GameId
-        /// </summary>
+        /// <summary>Turn NetworkId into GameId</summary>
         public static int GetClientGameId(ulong networkId) => Instance.playerIdDataArray.Value.GetPlayerGameId(networkId);
 
-        /// <summary>
-        /// Turn GameId into Player Username
-        /// </summary>
+        /// <summary>Turn GameId into Player Username</summary>
         public static string GetPlayerName(int gameId) => Instance.playerIdDataArray.Value.GetUserName(gameId);
 
         #endregion
@@ -179,9 +150,9 @@ namespace Fire_Pixel.Networking
             if (IsServer)
             {
                 // On value changed event of playerIdDataArray
-                playerIdDataArray.OnValueChanged += SendPlayerIdDataArrayChange_OnServer;
+                playerIdDataArray.OnValueChanged += BroadcastPlayerIdDataArrayRpc;
 
-                // host (server) is always gameId 0
+                // Host (server) is always gameId 0
                 LocalClientGameId = 0;
 
                 // Setup server only events
@@ -335,10 +306,10 @@ namespace Fire_Pixel.Networking
         {
             base.OnDestroy();
 
-            playerIdDataArray.ResetEventCallbacks();
+            playerIdDataArray.Clear();
             OnClientConnectedCallback = null;
             OnClientDisconnectedCallback = null;
-            PostInitialized = new OneTimeAction();
+            PostInitialized = new StickyAction();
 
             if (NetworkManager.Singleton != null)
             {

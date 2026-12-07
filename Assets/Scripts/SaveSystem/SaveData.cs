@@ -13,8 +13,17 @@ public static class SaveData
     private const bool ENABLE_DEBUG_LOGGING = false;
     private const string FILE_NAME = "SaveData.json";
 
-    private static readonly Dictionary<string, string> _data = new();
+    private static Dictionary<string, string> _data;
+    private static bool _isDirty;
 
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void Init()
+    {
+        _data = new Dictionary<string, string>();
+        _isDirty = false;
+        Load();
+    }
 
     #region Load SaveFile
 
@@ -26,8 +35,7 @@ public static class SaveData
     {
         string path = GetPath();
 
-        if (!File.Exists(path))
-            return true;
+        if (!File.Exists(path)) return true;
 
         try
         {
@@ -81,8 +89,7 @@ public static class SaveData
     {
         string path = GetPath();
 
-        if (!File.Exists(path))
-            return true;
+        if (!File.Exists(path)) return true;
 
         try
         {
@@ -139,6 +146,13 @@ public static class SaveData
     }
     public static bool Save(bool obfuscateFile, bool encryptFile)
     {
+        if (!_isDirty)
+        {
+            DebugLogger.Log($"Didnt save savefile because it hasnt changed.", ENABLE_DEBUG_LOGGING);
+            return false;
+        }
+        _isDirty = false;
+
         try
         {
             string path = GetPath();
@@ -159,7 +173,18 @@ public static class SaveData
                 json = EncryptionUtility.EncryptAsync(json).GetAwaiter().GetResult();
             }
 
-            File.WriteAllText(path, json);
+            string tempPath = path + ".tmp";
+            File.WriteAllText(tempPath, json);
+
+            if (File.Exists(path))
+            {
+                string backupPath = path + ".bak";
+                File.Replace(tempPath, path, backupPath);
+            }
+            else
+            {
+                File.Move(tempPath, path);
+            }
 
             DebugLogger.Log($"Saved {_data.Count} save entries.", ENABLE_DEBUG_LOGGING);
             return true;
@@ -177,6 +202,13 @@ public static class SaveData
     }
     public static async Task<bool> SaveAsync(bool obfuscateFile, bool encryptFile)
     {
+        if (!_isDirty)
+        {
+            DebugLogger.Log($"Didnt save savefile because it hasnt changed.", ENABLE_DEBUG_LOGGING);
+            return false;
+        }
+        _isDirty = false;
+
         try
         {
             string path = GetPath();
@@ -197,7 +229,18 @@ public static class SaveData
                 json = await EncryptionUtility.EncryptAsync(json);
             }
 
-            await File.WriteAllTextAsync(path, json);
+            string tempPath = path + ".tmp";
+            await File.WriteAllTextAsync(tempPath, json);
+
+            if (File.Exists(path))
+            {
+                string backupPath = path + ".bak";
+                File.Replace(tempPath, path, backupPath);
+            }
+            else
+            {
+                File.Move(tempPath, path);
+            }
 
             DebugLogger.Log($"Saved {_data.Count} save entries.", ENABLE_DEBUG_LOGGING);
             return true;
@@ -212,16 +255,20 @@ public static class SaveData
     #endregion
 
 
-    #region Get/Set SaveData
+    #region Get/Modify SaveData
 
     public static void Set<T>(string key, T value)
     {
         if (string.IsNullOrEmpty(key))
+        {
             throw new ArgumentException("Save data key cannot be null or empty.", nameof(key));
+        }
 
         try
         {
             _data[key] = JsonUtility.ToJson(new ValueWrapper<T>(value));
+            _isDirty = true;
+
             DebugLogger.Log($"Set '{key}'.", ENABLE_DEBUG_LOGGING);
         }
         catch (Exception ex)
@@ -234,7 +281,9 @@ public static class SaveData
     public static T Get<T>(string key)
     {
         if (!TryGet(key, out T value))
+        {
             throw new KeyNotFoundException($"Save data key '{key}' was not found.");
+        }
 
         return value;
     }
@@ -242,8 +291,7 @@ public static class SaveData
     {
         value = default;
 
-        if (!_data.TryGetValue(key, out string serializedValue))
-            return false;
+        if (!_data.TryGetValue(key, out string serializedValue)) return false;
 
         try
         {
@@ -259,26 +307,16 @@ public static class SaveData
         }
     }
 
-    #endregion
-
-
     public static bool Delete(string key)
     {
-        bool removed = _data.Remove(key);
-
-        if (removed)
+        if (_data.Remove(key))
         {
             DebugLogger.Log($"Removed '{key}'.", ENABLE_DEBUG_LOGGING);
+            return true;
         }
-
-        return removed;
+        return false;
     }
 
-
-    public static bool Contains(string key)
-    {
-        return _data.ContainsKey(key);
-    }
     public static void Clear()
     {
         _data.Clear();
@@ -297,27 +335,39 @@ public static class SaveData
                 Value = pair.Value
             });
         }
-
         return saveFile;
     }
+    #endregion
 
+
+    #region Helper Methods
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool Contains(string key)
+    {
+        return _data.ContainsKey(key);
+    }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static string GetPath()
     {
         return Path.Combine(Application.persistentDataPath, FILE_NAME);
     }
 
-    [Serializable]
-    private class SaveFile
-    {
-        public List<SaveEntry> Entries = new();
-    }
+    #endregion
+
+
     [Serializable]
     private struct SaveEntry
     {
         public string Key;
         public string Value;
     }
+    [Serializable]
+    private class SaveFile
+    {
+        public List<SaveEntry> Entries = new();
+    }
+    
     [Serializable]
     private struct ValueWrapper<T>
     {

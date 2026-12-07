@@ -26,25 +26,19 @@ namespace Fire_Pixel.Networking
         public T SilentValue
         {
             get => value;
-            set
-            {
-                this.value = value;
-            }
+            set => this.value = value;
         }
 
         public void SetDirty()
         {
             OnValueChanged?.Invoke(value);
         }
-        public void ResetEventCallbacks()
+        public void Clear()
         {
             OnValueChanged = null;
         }
 
-        /// <summary>
-        /// Filter for what types are supported by NetworkValue.
-        /// </summary>
-        public NetworkValue(T initialValue = default(T))
+        public NetworkValue(T initialValue = default)
         {
             Type t = typeof(T);
             if (IsSupportedType(t) == false)
@@ -54,6 +48,9 @@ namespace Fire_Pixel.Networking
 
             value = initialValue;
         }
+        /// <summary>
+         /// Filter for what types are supported by NetworkValue.
+         /// </summary>
         private static bool IsSupportedType(Type t)
         {
             return t == typeof(byte) || t == typeof(sbyte) ||

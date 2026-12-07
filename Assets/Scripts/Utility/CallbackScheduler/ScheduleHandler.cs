@@ -5,14 +5,14 @@ namespace Fire_Pixel.Utility
 {
     public static class ScheduleHandler
     {
-//#pragma warning disable UDR0001
-        private static ExposedList<IQueue> _queues;
+        private static ExposedList<ScheduleQueueBase> _queues;
         private static ScheduleConfig _scheduleConfig;
-//#pragma warning restore UDR0001
 
         private const string POOL_CONFIGS_KEY = "ScheduleConfig";
         private const bool ENABLE_DEBUG = true;
 
+
+        #region Initialization
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Init()
@@ -25,7 +25,7 @@ namespace Fire_Pixel.Utility
             int typeCount = _scheduleConfig.TypeAllocations.Count;
 
             _queues?.Clear();
-            _queues = new ExposedList<IQueue>(typeCount);
+            _queues = new ExposedList<ScheduleQueueBase>(typeCount);
 
             for (int i = 0; i < typeCount; i++)
             {
@@ -41,10 +41,33 @@ namespace Fire_Pixel.Utility
                 if (type == null) continue;
 
                 typeof(ScheduleHandler)
-                    .GetMethod(nameof(CreatePool), System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static, null, new[] { typeof(int) }, null)
+                    .GetMethod(nameof(CreateTypedPool), System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static, null, new[] { typeof(int) }, null)
                     .MakeGenericMethod(type)
                     .Invoke(null, new object[] { allocation.Capacity });
             }
+
+            CallbackScheduler.PostInitialized += RegisterToCallbackScheduler;
+        }
+        private static void RegisterToCallbackScheduler()
+        {
+            CallbackScheduler.UnRegisterCallback(Update, CallbackType.Update);
+            CallbackScheduler.RegisterCallback(Update, CallbackType.Update);
+        }
+
+        #endregion
+
+
+        private static ScheduleQueue CreatePool(int capacity)
+        {
+            ScheduleQueue queue = new ScheduleQueue(capacity);
+            _queues.Add(queue);
+            return queue;
+        }
+        private static ScheduleQueue<T> CreateTypedPool<T>(int capacity)
+        {
+            ScheduleQueue<T> queue = new ScheduleQueue<T>(capacity);
+            _queues.Add(queue);
+            return queue;
         }
 
         public static void Update()
@@ -56,20 +79,14 @@ namespace Fire_Pixel.Utility
             }
         }
 
-        private static ScheduleQueue CreatePool(int capacity)
-        {
-            ScheduleQueue queue = new ScheduleQueue(capacity);
-            _queues.Add(queue);
-            return queue;
-        }
-        private static ScheduleQueue<T> CreatePool<T>(int capacity)
-        {
-            ScheduleQueue<T> queue = new ScheduleQueue<T>(capacity);
-            _queues.Add(queue);
-            return queue;
-        }
 
-        public static void Schedule(Action callback, float delay, int groupId = 0)
+        #region Schedule/Cancel Callbacks
+
+        /// <summary>
+        /// Schedules a callback stored with <paramref name="groupId"/>.
+        /// </summary>
+        /// <returns>The created and scheduled <see cref="CallbackEntryBase"/>.</returns>
+        public static CallbackEntryBase Schedule(Action callback, float delay, int groupId = 0)
         {
             if (!ScheduleQueue.TryGetInstance(out ScheduleQueue queue))
             {
@@ -77,27 +94,92 @@ namespace Fire_Pixel.Utility
 
                 _scheduleConfig.AddTypeConfig(null);
                 SaveData.Set(POOL_CONFIGS_KEY, _scheduleConfig);
+                _ = SaveData.SaveAsync();
             }
-            queue.Add(callback, Time.time + delay, groupId);
+            return queue.Add(callback, Time.time + delay, groupId);
         }
-        public static void Schedule<T>(Action<T> callback, T param, float delay, int groupId = 0)
+        /// <summary>
+        /// Schedules a callback stored with <paramref name="groupId"/>.
+        /// </summary>
+        /// <returns>The created and scheduled <see cref="CallbackEntryBase"/>.</returns>
+        public static CallbackEntryBase Schedule<T>(Action<T> callback, T param, float delay, int groupId = 0)
         {
             if (!ScheduleQueue<T>.TryGetInstance(out ScheduleQueue<T> queue))
             {
-                queue = CreatePool<T>(1);
+                queue = CreateTypedPool<T>(1);
 
                 _scheduleConfig.AddTypeConfig(typeof(T));
                 SaveData.Set(POOL_CONFIGS_KEY, _scheduleConfig);
+                _ = SaveData.SaveAsync();
             }
-            queue.Add(callback, param, Time.time + delay, groupId);
+            return queue.Add(callback, param, Time.time + delay, groupId);
         }
 
 
-        public interface IQueue
+        /// <summary>Cancels target scheduled task.</summary>
+        public static void CancelScheduledCallback(CallbackEntry callbackEntry)
         {
-            public void Update(float time);
+            if (!ScheduleQueue.TryGetInstance(out ScheduleQueue queue))
+            {
+                DebugLogger.LogError($"Fatal error, SchedulePool for: 'void (parameterless)' does not exist.");
+                return;
+            }
+            queue.RemoveById(callbackEntry.Id);
         }
-        public class ScheduleQueue : IQueue
+        /// <summary>Cancels target scheduled task.</summary>
+        public static void CancelScheduledCallback<T>(CallbackEntry<T> callbackEntry)
+        {
+            if (!ScheduleQueue<T>.TryGetInstance(out ScheduleQueue<T> queue))
+            {
+                DebugLogger.LogError($"Fatal error, SchedulePool for: 'void (parameterless)' does not exist.");
+                return;
+            }
+            queue.RemoveById(callbackEntry.Id);
+        }
+
+        /// <summary>Cancels all scheduled tasks with <paramref name="groupId"/>.</summary>
+        public static void CancelAllSchedulesInGroup(int groupId)
+        {
+            for (int i = 0; i < _queues.Count; i++)
+            {
+                _queues[i].RemoveAllInGroup(groupId);
+            }
+        }
+
+        #endregion
+
+
+        #region Extension Methods (MB)
+
+        /// <summary>
+        /// Schedule function <paramref name="callback"/> to execute after <paramref name="delay"/> seconds. Schedules a Callback on <see cref="ScheduleHandler"/> with groupId: <see cref="MonoBehaviour"/>.InstanceID.
+        /// </summary>
+        /// <returns>The created and scheduled <see cref="CallbackEntryBase"/>.</returns>
+        public static CallbackEntryBase Schedule(this MonoBehaviour mb, Action callback, float delay)
+        {
+            return Schedule(callback, delay, mb.GetInstanceID());
+        }
+
+        /// <summary>
+        /// Cancel all scheduled <see cref="CallbackEntryBase"/>'s on <see cref="ScheduleHandler"/> with groupId: <see cref="MonoBehaviour"/>.InstanceID.
+        /// </summary>
+        public static void CancelAllSchedules(this MonoBehaviour mb)
+        {
+            CancelAllSchedulesInGroup(mb.GetInstanceID());
+        }
+
+        #endregion
+
+
+        #region ScheduleQueues
+
+        public abstract class ScheduleQueueBase
+        {
+            public abstract void Update(float time);
+            public abstract void RemoveAllInGroup(int groupId);
+        }
+
+        public class ScheduleQueue : ScheduleQueueBase
         {
             public static ScheduleQueue Instance { get; private set; }
             public static bool TryGetInstance(out ScheduleQueue queue)
@@ -106,45 +188,73 @@ namespace Fire_Pixel.Utility
                 return Instance != null;
             }
 
-            private CallbackEntry[] _entryList;
+            private CallbackEntry[] _callbackEntries;
             private int _entryCount;
 
             public ScheduleQueue(int capacity)
             {
                 Instance = this;
-                _entryList = new CallbackEntry[capacity];
 
-                DebugLogger.LogWarning($"Created new SchedulePool for: 'void (parameterless)'", ENABLE_DEBUG);
+                _callbackEntries = new CallbackEntry[capacity];
+                for (int i = 0; i < capacity; i++)
+                {
+                    _callbackEntries[i] = new CallbackEntry();
+                }
+                DebugLogger.LogWarning($"Created new SchedulePool for: 'void (parameterless)', Capacity: '{capacity}'.", ENABLE_DEBUG);
             }
 
-            public void Resize(int newCapacity)
+            public CallbackEntryBase Add(Action callback, float invokeTime, int groupId)
             {
-                Array.Resize(ref _entryList, newCapacity);
+                if (_entryCount == _callbackEntries.Length)
+                {
+                    Resize(_entryCount * 2);
+                }
+                _callbackEntries[_entryCount].Init(callback, invokeTime, groupId, _entryCount);
+
+                return _callbackEntries[_entryCount++];
+            }
+            private void Resize(int newCapacity)
+            {
+                Array.Resize(ref _callbackEntries, newCapacity);
+                for (int i = _entryCount; i < newCapacity; i++)
+                {
+                    _callbackEntries[i] = new CallbackEntry();
+                }
 
                 _scheduleConfig.UpdateTypeConfig(null, newCapacity);
 
                 DebugLogger.LogWarning($"Resized SchedulePool for: 'void (parameterless)' to '{newCapacity}'", ENABLE_DEBUG);
             }
-            public void Add(Action callback, float invokeTime, int groupId)
-            {
-                if (_entryCount == _entryList.Length)
-                {
-                    Resize(_entryCount * 2);
-                }
-                _entryList[_entryCount++].Init(callback, invokeTime, groupId);
-            }
 
-            public void Update(float time)
+            public void RemoveById(int targetId)
+            {
+                _callbackEntries[targetId] = _callbackEntries[--_entryCount];
+                _callbackEntries[targetId].SetId(targetId);
+            }
+            public override void RemoveAllInGroup(int groupId)
             {
                 for (int i = _entryCount; i >= 0; i--)
                 {
-                    if (!_entryList[i].TryInvoke(time)) continue;
+                    if (_callbackEntries[i].GroupId != groupId) continue;
 
-                    _entryList[i] = _entryList[_entryCount--];
+                    _callbackEntries[i] = _callbackEntries[--_entryCount];
+                    _callbackEntries[i].SetId(i);
+                }
+            }
+
+            public override void Update(float time)
+            {
+                for (int i = _entryCount - 1; i >= 0; i--)
+                {
+                    if (!_callbackEntries[i].TryInvoke(time)) continue;
+
+                    _callbackEntries[i] = _callbackEntries[--_entryCount];
+                    _callbackEntries[i].SetId(i);
                 }
             }
         }
-        public class ScheduleQueue<T> : IQueue
+
+        public class ScheduleQueue<T> : ScheduleQueueBase
         {
             public static ScheduleQueue<T> Instance { get; private set; }
             public static bool TryGetInstance(out ScheduleQueue<T> queue)
@@ -153,67 +263,114 @@ namespace Fire_Pixel.Utility
                 return Instance != null;
             }
 
-            private CallbackEntry<T>[] _entryList;
+            private CallbackEntry<T>[] _callbackEntries;
             private int _entryCount;
 
             public ScheduleQueue(int capacity)
             {
                 Instance = this;
-                _entryList = new CallbackEntry<T>[capacity];
 
-                DebugLogger.LogWarning($"Created new SchedulePool for: '{typeof(T).Name}'", ENABLE_DEBUG);
+                _callbackEntries = new CallbackEntry<T>[capacity];
+                for (int i = 0; i < capacity; i++)
+                {
+                    _callbackEntries[i] = new CallbackEntry<T>();
+                }
+                DebugLogger.LogWarning($"Created new SchedulePool for: '{typeof(T).Name}', Capacity: '{capacity}'.", ENABLE_DEBUG);
             }
 
-            public void Resize(int newCapacity)
+            public CallbackEntry<T> Add(Action<T> callback, T param, float invokeTime, int groupId)
             {
-                Array.Resize(ref _entryList, newCapacity);
+                if (_entryCount == _callbackEntries.Length)
+                {
+                    Resize(_entryCount * 2);
+                }
+                _callbackEntries[_entryCount].Init(callback, param, invokeTime, groupId, _entryCount);
+
+                return _callbackEntries[_entryCount++];
+            }
+            private void Resize(int newCapacity)
+            {
+                Array.Resize(ref _callbackEntries, newCapacity);
+                for (int i = _entryCount; i < newCapacity; i++)
+                {
+                    _callbackEntries[i] = new CallbackEntry<T>();
+                }
 
                 _scheduleConfig.UpdateTypeConfig(typeof(T), newCapacity);
 
                 DebugLogger.LogWarning($"Resized SchedulePool for: '{typeof(T).Name}' to '{newCapacity}'", ENABLE_DEBUG);
             }
-            public void Add(Action<T> callback, T param, float invokeTime, int groupId)
-            {
-                if (_entryCount == _entryList.Length)
-                {
-                    Resize(_entryCount * 2);
-                }
-                _entryList[_entryCount++].Init(callback, param, invokeTime, groupId);
-            }
 
-            public void Update(float time)
+            public void RemoveById(int targetId)
+            {
+                _callbackEntries[targetId] = _callbackEntries[--_entryCount];
+                _callbackEntries[targetId].SetId(targetId);
+            }
+            public override void RemoveAllInGroup(int groupId)
             {
                 for (int i = _entryCount; i >= 0; i--)
                 {
-                    if (!_entryList[i].TryInvoke(time)) continue;
+                    if (_callbackEntries[i].GroupId != groupId) continue;
 
-                    _entryList[i] = _entryList[_entryCount--];
+                    _callbackEntries[i] = _callbackEntries[--_entryCount];
+                    _callbackEntries[i].SetId(i);
+                }
+            }
+
+            public override void Update(float time)
+            {
+                for (int i = _entryCount - 1; i >= 0; i--)
+                {
+                    if (!_callbackEntries[i].TryInvoke(time)) continue;
+
+                    _callbackEntries[i] = _callbackEntries[--_entryCount];
+                    _callbackEntries[i].SetId(i);
                 }
             }
         }
 
-        // Maybe move Resize logic?
-        // Maybe move Resize logic?
-        // Maybe move Resize logic?
-        // Maybe move Resize logic?
-        // Maybe move Resize logic?
-        // Maybe move Resize logic?
-        // Maybe move Resize logic?
+        #endregion
 
-        public struct CallbackEntry
+
+        #region CallbackEntries
+
+        public abstract class CallbackEntryBase
+        {
+            public float InvokeTime { get; protected set; }
+            public int GroupId { get; protected set; }
+            public int Id { get; protected set; }
+            public bool IsScheduled => Id != -1;
+
+            public abstract void Cancel();
+        }
+        public class CallbackEntry : CallbackEntryBase
         {
             public Action Callback { get; private set; }
-            public float InvokeTime { get; private set; }
-            public int GroupId { get; private set; }
 
-
-            public void Init(Action callback, float invokeTime, int groupId)
+            public void Init(Action callback, float invokeTime, int groupId, int id)
             {
                 Callback = callback;
                 InvokeTime = invokeTime;
                 GroupId = groupId;
+                Id = id;
             }
-            public readonly bool TryInvoke(float time)
+            public void SetId(int newId) => Id = newId;
+
+            public override void Cancel()
+            {
+                if (!IsScheduled)
+                {
+                    DebugLogger.LogError($"Fatal error, {this} is not scheduled.");
+                    return;
+                }
+                if (!ScheduleQueue.TryGetInstance(out ScheduleQueue queue))
+                {
+                    DebugLogger.LogError($"Fatal error, SchedulePool for: 'void (parameterless)' does not exist.");
+                    return;
+                }
+                queue.RemoveById(Id);
+            }
+            public bool TryInvoke(float time)
             {
                 if (time < InvokeTime) return false;
 
@@ -221,22 +378,36 @@ namespace Fire_Pixel.Utility
                 return true;
             }
         }
-        public struct CallbackEntry<T>
+        public class CallbackEntry<T> : CallbackEntryBase
         {
             public Action<T> Callback { get; private set; }
             public T Param { get; private set; }
-            public float InvokeTime { get; private set; }
-            public int GroupId { get; private set; }
 
-
-            public void Init(Action<T> callback, T param, float invokeTime, int groupId)
+            public void Init(Action<T> callback, T param, float invokeTime, int groupId, int id)
             {
                 Callback = callback;
                 Param = param;
                 InvokeTime = invokeTime;
                 GroupId = groupId;
+                Id = id;
             }
-            public readonly bool TryInvoke(float time)
+            public void SetId(int newId) => Id = newId;
+
+            public override void Cancel()
+            {
+                if (!IsScheduled)
+                {
+                    DebugLogger.LogError($"Fatal error, {this} is not scheduled.");
+                    return;
+                }
+                if (!ScheduleQueue<T>.TryGetInstance(out ScheduleQueue<T> queue))
+                {
+                    DebugLogger.LogError($"Fatal error, SchedulePool for: 'void (parameterless)' does not exist.");
+                    return;
+                }
+                queue.RemoveById(Id);
+            }
+            public  bool TryInvoke(float time)
             {
                 if (time < InvokeTime) return false;
 
@@ -245,22 +416,27 @@ namespace Fire_Pixel.Utility
             }
         }
 
+        #endregion
+
+
+        #region SaveSystem Data
+
         [Serializable]
         public struct TypeAllocation
         {
-            public string TypeName { get; private set; }
-            public int Capacity { get; private set; }
+            public string TypeName;
+            public int Capacity;
 
             public TypeAllocation(Type type, int capacity)
             {
-                TypeName = type.AssemblyQualifiedName;
+                TypeName = type?.AssemblyQualifiedName;
                 Capacity = capacity;
             }
         }
         [Serializable]
         public struct ScheduleConfig
         {
-            public ExposedList<TypeAllocation> TypeAllocations { get; private set; }
+            public ExposedList<TypeAllocation> TypeAllocations;
 
             public ScheduleConfig(int capacity)
             {
@@ -285,5 +461,7 @@ namespace Fire_Pixel.Utility
                 }
             }
         }
+
+        #endregion
     }
 }

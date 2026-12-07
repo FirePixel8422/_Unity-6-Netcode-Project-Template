@@ -23,7 +23,14 @@ namespace Fire_Pixel.Networking
             AuthenticationService.Instance.SignOut();
 #endif
 
-            await AuthenticationService.Instance.SignInAnonymouslyAsync();
+            try
+            {
+                await AuthenticationService.Instance.SignInAnonymouslyAsync();
+            }
+            catch (Exception e)
+            {
+                DebugLogger.LogException(e);
+            }
 
             //DebugLogger.Log("Logged into saved account!");
             //DebugLogger.Log("Player ID: " + AuthenticationService.Instance.PlayerId);

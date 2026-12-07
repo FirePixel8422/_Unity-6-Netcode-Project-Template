@@ -26,13 +26,10 @@ namespace Fire_Pixel.Networking
         public T SilentValue
         {
             get => value;
-            set
-            {
-                this.value = value;
-            }
+            set => this.value = value;
         }
 
-        public NetworkStruct(T initialValue = default(T))
+        public NetworkStruct(T initialValue = default)
         {
             value = initialValue;
         }
@@ -41,7 +38,7 @@ namespace Fire_Pixel.Networking
         {
             OnValueChanged?.Invoke(value);
         }
-        public void ResetEventCallbacks()
+        public void Clear()
         {
             OnValueChanged = null;
         }

@@ -6,8 +6,8 @@ namespace Fire_Pixel.Networking
     public class MatchManager : SmartNetworkBehaviour
     {
 #pragma warning disable UDR0001
-        public static OneTimeAction PostMatchStarted_OnServer = new();
-        public static OneTimeAction PostMatchStarted = new();
+        public static StickyAction PostMatchStarted_OnServer = new();
+        public static StickyAction PostMatchStarted = new();
 #pragma warning restore UDR0001
 
         private int playerReadyCount;
@@ -40,8 +40,8 @@ namespace Fire_Pixel.Networking
             base.OnDestroy();
 
             TurnManager.TurnChanged -= OnTurnChanged;
-            PostMatchStarted_OnServer = new OneTimeAction();
-            PostMatchStarted = new OneTimeAction();
+            PostMatchStarted_OnServer = new StickyAction();
+            PostMatchStarted = new StickyAction();
         }
     }
 }

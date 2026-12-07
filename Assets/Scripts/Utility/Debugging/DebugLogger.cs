@@ -45,8 +45,8 @@ public static class DebugLogger
 
     [HideInCallstack, DebuggerHidden]
     [System.Diagnostics.Conditional(GlobalGameData.SDS_DEBUG_ONLY)]
-    public static void LogException(System.Exception exc)
+    public static void LogException(System.Exception e)
     {
-        Debug.LogException(exc);
+        Debug.LogException(e);
     }
 }

@@ -3,10 +3,10 @@
 namespace Fire_Pixel.Utility
 {
     /// <summary>
-    /// Container that stores an <see cref="Action"/> which can be subscribed to and is invoked only once.
+    /// Container that stores an <see cref="Action"/> which can be subscribed to and is invokable only once.
     /// If subscribed to after invoke already happened, call the subscriber instantly.
     /// </summary>
-    public class OneTimeAction
+    public class StickyAction
     {
         private event Action internalAction;
         public bool HasExecuted { get; private set; }
@@ -18,7 +18,7 @@ namespace Fire_Pixel.Utility
             internalAction = null;
             HasExecuted = true;
         }
-        public static OneTimeAction operator +(OneTimeAction e, Action action)
+        public static StickyAction operator +(StickyAction e, Action action)
         {
             if (!e.HasExecuted)
             {
@@ -30,7 +30,7 @@ namespace Fire_Pixel.Utility
             }
             return e;
         }
-        public static OneTimeAction operator -(OneTimeAction e, Action action)
+        public static StickyAction operator -(StickyAction e, Action action)
         {
             if (!e.HasExecuted)
             {
@@ -41,10 +41,10 @@ namespace Fire_Pixel.Utility
     }
 
     /// <summary>
-    /// Container that stores an <see cref="Action{T}"/> which can be subscribed to and is invoked only once.
+    /// Container that stores an <see cref="Action{T}"/> which can be subscribed to and is invokable only once.
     /// If subscribed to after invoke already happened, call the subscriber instantly.
     /// </summary>
-    public class OneTimeAction<T>
+    public class StickyAction<T>
     {
         private event Action<T> InternalAction;
         private T invokedValue;
@@ -60,7 +60,7 @@ namespace Fire_Pixel.Utility
             HasExecuted = true;
             invokedValue = value;
         }
-        public static OneTimeAction<T> operator +(OneTimeAction<T> e, Action<T> action)
+        public static StickyAction<T> operator +(StickyAction<T> e, Action<T> action)
         {
             if (!e.HasExecuted)
             {
@@ -72,7 +72,7 @@ namespace Fire_Pixel.Utility
             }
             return e;
         }
-        public static OneTimeAction<T> operator -(OneTimeAction<T> e, Action<T> action)
+        public static StickyAction<T> operator -(StickyAction<T> e, Action<T> action)
         {
             if (!e.HasExecuted)
             {
