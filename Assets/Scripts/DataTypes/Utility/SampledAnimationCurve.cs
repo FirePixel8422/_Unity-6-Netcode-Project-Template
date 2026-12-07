@@ -20,9 +20,8 @@ namespace Fire_Pixel.Utility
         [SerializeField] private int _sampleCount = 50;
 
         [SerializeField, InspectorReadOnly] private float[] _bakedCurve;
-
-        private float _minTime;
-        private float _maxTime;
+        [SerializeField, InspectorReadOnly] private float _minTime;
+        [SerializeField, InspectorReadOnly] private float _maxTime;
 
 #if UNITY_EDITOR
         /// <summary>
