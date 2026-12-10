@@ -1,3 +1,4 @@
+using CrowSupport.Events;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -18,13 +19,6 @@ namespace Fire_Pixel.Networking
     /// </summary>
     public class LobbyMaker : MonoBehaviour
     {
-        public static LobbyMaker Instance { get; private set; }
-        private void Awake()
-        {
-            Instance = this;
-        }
-
-
         [SerializeField] private string nextSceneName = "Pre-MainGame";
         [SerializeField] private GameObject invisibleScreenCover;
         [SerializeField] private GameObject rejoinMenu;
@@ -33,7 +27,7 @@ namespace Fire_Pixel.Networking
         [SerializeField] private bool instaLoadSceneOnHost = true;
 
         private CancellationTokenSource lobbySearchCts;
-        private bool inSearchLobbyScreen;
+        private bool isLobbySearchPanelActive;
 
         public const string JOINCODE_KEY = "JoinCode";
         public const string LOBBY_TERMINATED_KEY = "LobbyTerminated";
@@ -105,7 +99,7 @@ namespace Fire_Pixel.Networking
 
         public void SetMenuState(bool _inSearchLobbyScreen)
         {
-            inSearchLobbyScreen = _inSearchLobbyScreen;
+            isLobbySearchPanelActive = _inSearchLobbyScreen;
         }
         private async Task SearchLobbiesTimerAsync()
         {
@@ -116,11 +110,14 @@ namespace Fire_Pixel.Networking
             while (!token.IsCancellationRequested)
             {
                 // Wait until inSearchLobbyScreen is true
-                while (!inSearchLobbyScreen && !token.IsCancellationRequested)
+                while (!isLobbySearchPanelActive && !token.IsCancellationRequested)
                 {
-                    await Task.Delay(100, token);
+                    try
+                    {
+                        await Task.Delay(100, token);
+                    }
+                    catch (TaskCanceledException) { break; }
                 }
-
                 if (token.IsCancellationRequested) break;
 
                 // Perform the lobby search
@@ -203,6 +200,7 @@ namespace Fire_Pixel.Networking
                     _hostData.ConnectionData);
 
                 NetworkManager.Singleton.StartHost();
+                lobbySearchCts?.Cancel();
 
                 if (instaLoadSceneOnHost)
                 {
@@ -232,10 +230,7 @@ namespace Fire_Pixel.Networking
         }
 
 
-        public async void AutoJoinLobbyAsync_Button()
-        {
-            await AutoJoinLobbyAsync();
-        }
+        public async void AutoJoinLobbyAsync_Button() => await AutoJoinLobbyAsync();
         public async Task<bool> AutoJoinLobbyAsync()
         {
             invisibleScreenCover?.SetActive(true);
@@ -278,7 +273,7 @@ namespace Fire_Pixel.Networking
                     _joinData.HostConnectionData);
 
                 NetworkManager.Singleton.StartClient();
-
+                lobbySearchCts?.Cancel();
                 return true;
             }
             catch (LobbyServiceException e)
@@ -331,10 +326,7 @@ namespace Fire_Pixel.Networking
         }
 
 
-        public async void JoinLobbyByIdAsync_Button(string lobbyId)
-        {
-            await JoinLobbyByIdAsync(lobbyId);
-        }
+        public async void JoinLobbyByIdAsync_Button(string lobbyId) => await JoinLobbyByIdAsync(lobbyId);
         public async Task<bool> JoinLobbyByIdAsync(string lobbyId)
         {
             if (lobbyId.Length != 22) return false;
@@ -370,6 +362,7 @@ namespace Fire_Pixel.Networking
                     _joinData.HostConnectionData);
 
                 NetworkManager.Singleton.StartClient();
+                lobbySearchCts?.Cancel();
                 return true;
             }
             catch (LobbyServiceException e)
@@ -409,7 +402,7 @@ namespace Fire_Pixel.Networking
                     _joinData.HostConnectionData);
 
                 NetworkManager.Singleton.StartClient();
-
+                lobbySearchCts?.Cancel();
                 return true;
             }
             catch (Exception e)

@@ -10,12 +10,10 @@ namespace CrowSupport.Events
 #endif
     }
 
-
     [CreateAssetMenu(fileName = "GameEvent", menuName = "ScriptableObjects/SOEvents/GameEvent", order = -900)]
     public class GameEvent : GameEventBase
     {
-        [Space(2)]
-        [SerializeField] private Action _response;
+        private Action _response;
         public bool HasListeners => _response != null;
 
         public virtual void Invoke()
@@ -42,8 +40,7 @@ namespace CrowSupport.Events
 
     public class GameEvent<T> : GameEventBase
     {
-        [Space(2)]
-        [SerializeField] private Action<T> _response;
+        private Action<T> _response;
         public bool HasListeners => _response != null;
 
         public virtual void Invoke(T parameter)

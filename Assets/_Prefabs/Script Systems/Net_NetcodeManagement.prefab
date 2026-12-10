@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 6343942968702181189}
   - component: {fileID: 8116700478484987294}
   - component: {fileID: 5287381020941622744}
+  - component: {fileID: 280818537016060593}
   - component: {fileID: 4552873996528808999}
   - component: {fileID: 8744314436956157493}
   m_Layer: 0
@@ -79,6 +80,34 @@ MonoBehaviour:
   rejoinMenu: {fileID: 0}
   lobbySearchInterval: 3
   instaLoadSceneOnHost: 1
+--- !u!114 &280818537016060593
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3088868075374821422}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1029e75f796140146b53fc03ad1ebfbc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CrowSupport.Events.StringEventListener
+  _event: {fileID: 11400000, guid: 5f73db04a30c34043a264a12d5502efc, type: 2}
+  _response:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 5287381020941622744}
+        m_TargetAssemblyTypeName: Fire_Pixel.Networking.LobbyMaker, Assembly-CSharp
+        m_MethodName: JoinLobbyByIdAsync_Button
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!114 &4552873996528808999
 MonoBehaviour:
   m_ObjectHideFlags: 0

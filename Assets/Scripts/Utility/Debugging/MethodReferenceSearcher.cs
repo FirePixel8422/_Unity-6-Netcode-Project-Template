@@ -5,10 +5,14 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using UnityEngine;
 using UnityEngine.Events;
+
+#if UNITY_EDITOR
 using UnityEditor;
+#endif
 
 public class MethodReferenceSearcher : MonoBehaviour
 {
+#if UNITY_EDITOR
     [Header("Method Search")]
     [SerializeField] private MonoBehaviour target;
     [SerializeField] private string methodName;
@@ -115,8 +119,10 @@ public class MethodReferenceSearcher : MonoBehaviour
         public new bool Equals(object x, object y) => ReferenceEquals(x, y);
         public int GetHashCode(object obj) => RuntimeHelpers.GetHashCode(obj);
     }
+#endif
 }
 
+#if UNITY_EDITOR
 [Serializable]
 public class MethodReferenceEntry
 {
@@ -162,3 +168,4 @@ public class MethodReferenceSearcherEditor : Editor
         }
     }
 }
+#endif

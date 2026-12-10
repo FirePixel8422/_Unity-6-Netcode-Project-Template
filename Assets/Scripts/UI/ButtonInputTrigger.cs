@@ -1,11 +1,13 @@
-﻿using UnityEngine;
+﻿using Fire_Pixel.Utility;
+using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
+[RequireComponent(typeof(Button))]
 public class ButtonInputTrigger : MonoBehaviour
 {
     [SerializeField] private InputActionReference triggerInput;
-    private Button button;
+    [SerializeField, InspectorReadOnly] private Button button;
 
 
     private void Awake()
@@ -15,15 +17,15 @@ public class ButtonInputTrigger : MonoBehaviour
     private void OnEnable()
     {
         triggerInput.action.Enable();
-        triggerInput.action.performed += OnExitMenu;
+        triggerInput.action.performed += OnInputPressed;
     }
     private void OnDisable()
     {
-        triggerInput.action.performed -= OnExitMenu;
+        triggerInput.action.performed -= OnInputPressed;
         triggerInput.action.Disable();
     }
 
-    private void OnExitMenu(InputAction.CallbackContext ctx)
+    private void OnInputPressed(InputAction.CallbackContext ctx)
     {
         if (ctx.performed == false) return;
 

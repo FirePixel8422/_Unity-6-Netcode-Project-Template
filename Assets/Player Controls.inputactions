@@ -63,7 +63,7 @@
             "id": "3316f62a-6994-4e6f-9f17-96f87da0f4db",
             "actions": [
                 {
-                    "name": "1",
+                    "name": "Dev Command 1",
                     "type": "Button",
                     "id": "e967cee6-2e9c-454c-9e63-86e7e2cf4b8e",
                     "expectedControlType": "",
@@ -73,7 +73,7 @@
                     "priority": 0
                 },
                 {
-                    "name": "2",
+                    "name": "Dev Command 2",
                     "type": "Button",
                     "id": "f5725f32-6179-455a-bd4e-60dbea33c4f5",
                     "expectedControlType": "",
@@ -91,7 +91,7 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "1",
+                    "action": "Dev Command 1",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
@@ -102,7 +102,7 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "2",
+                    "action": "Dev Command 2",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

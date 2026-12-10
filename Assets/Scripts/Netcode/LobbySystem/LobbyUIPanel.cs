@@ -1,3 +1,5 @@
+using CrowSupport.Events;
+using Fire_Pixel.Utility;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -6,46 +8,43 @@ namespace Fire_Pixel.Networking
 {
     public class LobbyUIPanel : MonoBehaviour
     {
-        public GameObject mainUI;
+        [SerializeField] private StringEvent joinLobbyByIdEvent;
 
-        public Button button;
+        private GameObject mainUI;
+        private Button button;
 
-        public TextMeshProUGUI lobbyName;
-        public TextMeshProUGUI creationDate;
-        public TextMeshProUGUI amountOfPlayersInLobby;
-        public string lobbyId;
+        private TextMeshProUGUI lobbyName;
+        private TextMeshProUGUI lobbyCreationDate;
+        private TextMeshProUGUI lobbyPlayerCount;
 
+        [SerializeField, InspectorReadOnly] private string lobbyId;
 
-        public bool full;
-        public bool Full
-        {
-            get
-            {
-                return full;
-            }
-            set
-            {
-                button.enabled = !value;
-                full = value;
-            }
-        }
-
-
-        private void Start()
+        private void Awake()
         {
             mainUI = transform.GetChild(0).gameObject;
-
             button = GetComponentInChildren<Button>(true);
 
             TextMeshProUGUI[] textFields = GetComponentsInChildren<TextMeshProUGUI>(true);
             lobbyName = textFields[0];
-            creationDate = textFields[1];
-            amountOfPlayersInLobby = textFields[2];
+            lobbyCreationDate = textFields[1];
+            lobbyPlayerCount = textFields[2];
         }
 
-        public async void JoinLobby()
+        public void TogglePanel(bool state)
         {
-            await LobbyMaker.Instance.JoinLobbyByIdAsync(lobbyId);
+            mainUI.SetActive(state);
         }
+        public void UpdatePanel(string lobbyId, string lobbyName, string lobbyCreationDate, bool isLobbyFull, string lobbyPlayerCount)
+        {
+            this.lobbyId = lobbyId;
+
+            this.lobbyName.text = lobbyName;
+            this.lobbyCreationDate.text = lobbyCreationDate;
+
+            button.interactable = !isLobbyFull;
+            this.lobbyPlayerCount.text = lobbyPlayerCount;
+        }
+
+        public void JoinLobby() => joinLobbyByIdEvent.Invoke(lobbyId);
     }
 }

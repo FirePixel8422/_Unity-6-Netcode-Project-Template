@@ -1,12 +1,15 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
 using UnityEngine;
 using CrowSupport.Events;
+
+#if UNITY_EDITOR
 using UnityEditor;
+#endif
 
 public class SOReferenceSearcher : MonoBehaviour
 {
+#if UNITY_EDITOR
     [Header("SO Search")]
     [SerializeField] private ScriptableObject target;
 
@@ -96,8 +99,10 @@ public class SOReferenceSearcher : MonoBehaviour
     {
         return script is EventListenerBase;
     }
+#endif
 }
 
+#if UNITY_EDITOR
 [Serializable]
 public class ScriptInvokerEntry
 {
@@ -170,3 +175,4 @@ public class ScriptableObjectReferenceSearcherEditor : Editor
         }
     }
 }
+#endif

@@ -23,7 +23,7 @@ public class RebindManager : MonoBehaviour
 
     private InputActionRebindingExtensions.RebindingOperation currentOperation;
 
-    private const string REBINDS_SAVEDATA = "Input/Rebinds";
+    private const string REBINDS_SAVEDATA_KEY = "Input/Rebinds";
 
 
     private void OnEnable()
@@ -31,7 +31,6 @@ public class RebindManager : MonoBehaviour
         cancelRebindAction.action.performed += OnCancelRebind;
         cancelRebindAction.action.Enable();
     }
-
     private void OnDisable()
     {
         cancelRebindAction.action.performed -= OnCancelRebind;
@@ -93,11 +92,12 @@ public class RebindManager : MonoBehaviour
 
         currentOperation = action
             .PerformInteractiveRebinding(bindingIndex)
-            .WithCancelingThrough("<Keyboard>/escape")
+            .WithCancelingThrough(cancelRebindAction.action.bindings[0].effectivePath)
             .OnMatchWaitForAnother(0.1f)
             .OnCancel(operation =>
             {
                 Cleanup(action, operation);
+                rebindPopupObj.SetActive(false);
                 DebugLogger.Log($"Rebind for {actionName} canceled.", logRebindOperations);
             })
             .OnComplete(operation =>
@@ -129,7 +129,7 @@ public class RebindManager : MonoBehaviour
 
     private void LoadRebinds()
     {
-        if (SaveData.TryGet(REBINDS_SAVEDATA, out string rebindJson) && !string.IsNullOrEmpty(rebindJson))
+        if (SaveData.TryGet(REBINDS_SAVEDATA_KEY, out string rebindJson) && !string.IsNullOrEmpty(rebindJson))
         {
             inputActions.LoadBindingOverridesFromJson(rebindJson);
 
@@ -140,7 +140,7 @@ public class RebindManager : MonoBehaviour
     private void SaveRebinds()
     {
         string json = inputActions.SaveBindingOverridesAsJson();
-        SaveData.Set(REBINDS_SAVEDATA, json);
+        SaveData.Set(REBINDS_SAVEDATA_KEY, json);
         _ = SaveData.SaveAsync();
 
         DebugLogger.Log("Rebinds saved.", logRebindOperations);
@@ -151,7 +151,7 @@ public class RebindManager : MonoBehaviour
         inputActions.RemoveAllBindingOverrides();
 
 #if ENABLE_DEBUG_SYSTEMS
-        bool success = SaveData.Delete(REBINDS_SAVEDATA);
+        bool success = SaveData.Delete(REBINDS_SAVEDATA_KEY);
 
         DebugLogger.Log("Rebinds reset " + (success ?
             "and file deleted." :

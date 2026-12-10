@@ -1,3 +1,4 @@
+using Fire_Pixel.Utility;
 using System;
 using System.Collections.Generic;
 using Unity.Services.Lobbies.Models;
@@ -8,48 +9,49 @@ namespace Fire_Pixel.Networking
     public class LobbyUIMananager : MonoBehaviour
     {
         public static LobbyUIMananager Instance { get; private set; }
+
+        [SerializeField] private LobbyUIPanel lobbyUIPanelPrefab;
+        [SerializeField] private Transform lobbyUIHolder;
+
+        [SerializeField, InspectorReadOnly] private List<LobbyUIPanel> lobbyUIPanels;
+
+
         private void Awake()
         {
             Instance = this;
         }
-
-
-        private LobbyUIPanel[] lobbyUISlots;
-        [SerializeField] private int activeLobbyUISlots;
-
-
-        private void Start()
-        {
-            lobbyUISlots = GetComponentsInChildren<LobbyUIPanel>(true);
-        }
-
         public void CreateLobbyUI(List<Lobby> lobbies)
         {
-            for (int i = 0; i < activeLobbyUISlots; i++)
+            int lobbyCount = lobbies.Count;
+            if (lobbyUIPanels.Count != lobbyCount)
             {
-                lobbyUISlots[i].mainUI.SetActive(false);
+                int missingPanelCount = lobbyCount - lobbyUIPanels.Count;
+                for (int i = 0; i < missingPanelCount; i++)
+                {
+                    lobbyUIPanels.Add(Instantiate(lobbyUIPanelPrefab, lobbyUIHolder));
+                }
             }
 
-            activeLobbyUISlots = lobbies.Count;
-            for (int i = 0; i < lobbies.Count; i++)
+            // Disable all panels first. Then re-enable if its needed. (Some panels are not needed when lobbyUIPanels.Count > lobbyCoun)
+            for (int i = 0; i < lobbyUIPanels.Count; i++)
             {
-                LobbyUIPanel targetUISlot = lobbyUISlots[i];
+                lobbyUIPanels[i].TogglePanel(false);
+            }
 
-                targetUISlot.mainUI.SetActive(true);
-                targetUISlot.lobbyName.text = lobbies[i].Name;
-                targetUISlot.lobbyId = lobbies[i].Id;
+            for (int i = 0; i < lobbyCount; i++)
+            {
+                Lobby lobby = lobbies[i];
+                LobbyUIPanel targetUISlot = lobbyUIPanels[i];
 
-                int maxPlayers = lobbies[i].MaxPlayers;
-
-                DateTime creationTimeUtc = lobbies[i].Created; // likely in UTC
+                DateTime creationTimeUtc = lobbies[i].Created;
                 DateTime creationTimeLocal = creationTimeUtc.ToLocalTime();
-                string creationDate = creationTimeLocal.ToString("HH.mm"); // e.g. "12.00"
+                string creationDate = creationTimeLocal.ToString("HH.mm");
 
-                bool full = lobbies[i].AvailableSlots == 0;
+                bool isFull = lobby.AvailableSlots == 0;
+                string playerCount = (lobby.MaxPlayers - lobby.AvailableSlots).ToString() + "/" + lobby.MaxPlayers.ToString() + (isFull ? "Full!" : "");
 
-                targetUISlot.amountOfPlayersInLobby.text = (maxPlayers - lobbies[i].AvailableSlots).ToString() + "/" + maxPlayers.ToString() + (full ? "Full!" : "");
-                targetUISlot.creationDate.text = "created: " + creationDate;
-                targetUISlot.Full = full;
+                targetUISlot.TogglePanel(true);
+                targetUISlot.UpdatePanel(lobby.Id, lobby.Name, "created: " + creationDate, isFull, playerCount);
             }
         }
     }

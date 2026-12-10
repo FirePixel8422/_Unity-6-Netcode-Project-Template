@@ -1,25 +1,25 @@
 ﻿using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.InputSystem;
-using UnityEngine.UI;
 
 public class MenuInputTrigger : MonoBehaviour
 {
     [SerializeField] private InputActionReference triggerInput;
-    [SerializeField] private Button.ButtonClickedEvent onTrigger;
+    [SerializeField] private UnityEvent onTrigger;
 
 
     private void OnEnable()
     {
         triggerInput.action.Enable();
-        triggerInput.action.performed += OnExitMenu;
+        triggerInput.action.performed += OnInputPressed;
     }
     private void OnDisable()
     {
-        triggerInput.action.performed -= OnExitMenu;
+        triggerInput.action.performed -= OnInputPressed;
         triggerInput.action.Disable();
     }
 
-    private void OnExitMenu(InputAction.CallbackContext ctx)
+    private void OnInputPressed(InputAction.CallbackContext ctx)
     {
         if (ctx.performed == false) return;
 
