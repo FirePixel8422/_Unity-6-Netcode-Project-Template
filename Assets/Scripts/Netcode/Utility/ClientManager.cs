@@ -287,8 +287,6 @@ namespace Fire_Pixel.Networking
         [Rpc(SendTo.Server)]
         public void ShutDownNetworkRpc()
         {
-            if (IsServer == false) return;
-
             for (int i = 1; i < PlayerCount; i++)
             {
                 NetworkManager.DisconnectClient(GetClientNetworkId(i));
@@ -306,15 +304,15 @@ namespace Fire_Pixel.Networking
         {
             base.OnDestroy();
 
-            playerIdDataArray.Clear();
             OnClientConnectedCallback = null;
             OnClientDisconnectedCallback = null;
             PostInitialized = new StickyAction();
 
-            if (NetworkManager.Singleton != null)
+            if (IsServer)
             {
-                NetworkManager.Singleton.Shutdown();
+                LobbyManager.DeleteLobbyInstant_OnServer();
             }
+            NetworkManager.Singleton?.Shutdown();
         }
     }
 }

@@ -21,10 +21,9 @@ public class NetworkCursorManager : SmartNetworkBehaviour
         for (int i = 0; i < GlobalGameData.MAX_PLAYERS; i++)
         {
             cursors[i] = Instantiate(cursorPrefab, transform);
-            cursors[i].transform.position = new Vector3(0, -10000, 0);
 
-            bool owner = ClientManager.LocalClientGameId == i;
-            cursors[i].Init(cursorColors[i], owner);
+            bool isOwner = ClientManager.LocalClientGameId == i;
+            cursors[i].Init(cursorColors[i], isOwner);
         }
 
         canvas = GetComponent<Canvas>();

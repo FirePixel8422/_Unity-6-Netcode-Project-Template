@@ -7,8 +7,7 @@ using UnityEngine.UI;
 
 public class NetworkCursorHandler : MonoBehaviour
 {
-    [SerializeField] private float updateInterval = 0.02f;
-    [SerializeField] private float lerpSpeed = 25;
+    [SerializeField] private float lerpSpeed = 100;
     [SerializeField] private float spritePixelSize = 32f;
     [SerializeField] private Vector2 hotspot = new Vector2(6.25f, -11.5f);
 
@@ -19,12 +18,11 @@ public class NetworkCursorHandler : MonoBehaviour
     private static extern int GetSystemMetrics(int nIndex);
 
     private RectTransform rectTransform;
-    private float elapsed;
     private Vector2 lastNormalizedPos;
-    private Vector2 targetRecievedPosition;
+    private Vector2 targetRecievedPosition = new Vector2(0, -10000);
 
 
-    public void Init(Color cursorColor, bool owner)
+    public void Init(Color cursorColor, bool isOwner)
     {
         Image img = GetComponent<Image>();
         img.color = cursorColor;
@@ -32,10 +30,10 @@ public class NetworkCursorHandler : MonoBehaviour
         rectTransform = (RectTransform)transform;
         ApplyWindowsCursorScale();
 
-        if (owner)
+        if (isOwner)
         {
             img.enabled = false;
-            CallbackManager.RegisterCallback(OnUpdateOwner, CallbackType.Update);
+            CallbackManager.RegisterCallback(OnUpdateOwner, CallbackType.NetworkTick);
         }
         else
         {
@@ -48,7 +46,7 @@ public class NetworkCursorHandler : MonoBehaviour
     private void OnDestroy() => Cleanup();
     private void Cleanup()
     {
-        CallbackManager.UnRegisterCallback(OnUpdateOwner, CallbackType.Update);
+        CallbackManager.UnRegisterCallback(OnUpdateOwner, CallbackType.NetworkTick);
         CallbackManager.UnRegisterCallback(OnUpdateNonOwner, CallbackType.Update);
     }
 
@@ -65,10 +63,6 @@ public class NetworkCursorHandler : MonoBehaviour
 
     private void OnUpdateOwner()
     {
-        elapsed += Time.deltaTime;
-        if (elapsed < updateInterval) return;
-        elapsed = 0;
-
         Vector2 screenSize = new Vector2(Screen.width, Screen.height);
         Vector2 normalizedPos = Mouse.current.position.value / screenSize;
 

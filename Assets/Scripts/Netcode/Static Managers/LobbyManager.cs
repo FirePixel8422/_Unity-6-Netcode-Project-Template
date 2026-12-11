@@ -38,6 +38,7 @@ namespace Fire_Pixel.Networking
             }
 
             SaveData.Set(LobbyId, LobbyMaker.REJOIN_DATA_KEY);
+            _ = SaveData.SaveAsync();
         }
 
         /// <summary>
@@ -47,12 +48,21 @@ namespace Fire_Pixel.Networking
         {
             if (heartBeatCo != null)
             {
-                NetworkManager.Singleton.StopCoroutine(heartBeatCo);
+                NetworkManager.Singleton?.StopCoroutine(heartBeatCo);
                 heartBeatCo = null;
             }
 
-            _ = UpdateLobbyDataAsync(LobbyId, LobbyMaker.LOBBY_TERMINATED_KEY, "true");
-            _ = LobbyService.Instance.DeleteLobbyAsync(LobbyId);
+            try
+            {
+                _ = UpdateLobbyDataAsync(LobbyId, LobbyMaker.LOBBY_TERMINATED_KEY, "true");
+            }
+            catch (Exception e)
+            {
+                DebugLogger.LogException(e);
+            }
+
+            LobbyService.Instance?.DeleteLobbyAsync(LobbyId);
+            CurrentLobby = null;
         }
 
         /// <summary>
@@ -70,7 +80,7 @@ namespace Fire_Pixel.Networking
                 // Update the lobby with the new field value
                 CurrentLobby = await LobbyService.Instance.UpdateLobbyAsync(CurrentLobby.Id, updateLobbyOptions);
             }
-            catch (System.Exception e)
+            catch (Exception e)
             {
                 DebugLogger.LogError($"Error updating lobby: {e.Message}");
             }
@@ -114,12 +124,11 @@ namespace Fire_Pixel.Networking
         /// </summary>
         private static IEnumerator HeartbeatLobbyCycle(string lobbyId, float pingDelaySeconds)
         {
-            WaitForSeconds delay = new WaitForSeconds(pingDelaySeconds);
+            WaitForSecondsRealtime delay = new WaitForSecondsRealtime(pingDelaySeconds);
 
             while (true)
             {
                 _ = LobbyService.Instance.SendHeartbeatPingAsync(lobbyId);
-                _ = UpdateLobbyDataAsync(lobbyId, LobbyMaker.LOBBY_LAST_HEARTBEAT_KEY, DateTime.UtcNow.Ticks.ToString());
 
                 yield return delay;
             }

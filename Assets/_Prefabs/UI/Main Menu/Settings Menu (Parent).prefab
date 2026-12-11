@@ -390,7 +390,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -10, y: -12.500122}
+  m_AnchoredPosition: {x: -10, y: -12.500183}
   m_SizeDelta: {x: 12, y: -22.5}
   m_Pivot: {x: 1, y: 1}
 --- !u!222 &8865933450562601209
@@ -636,42 +636,42 @@ PrefabInstance:
     - target: {fileID: 4312408015452996894, guid: 4fe5bf9ddb41f4c4887c18fe13bbdea7,
         type: 3}
       propertyPath: m_AnchorMax.x
-      value: 1
+      value: 0.95900005
       objectReference: {fileID: 0}
     - target: {fileID: 4312408015452996894, guid: 4fe5bf9ddb41f4c4887c18fe13bbdea7,
         type: 3}
       propertyPath: m_AnchorMax.y
-      value: 1
+      value: 0.975
       objectReference: {fileID: 0}
     - target: {fileID: 4312408015452996894, guid: 4fe5bf9ddb41f4c4887c18fe13bbdea7,
         type: 3}
       propertyPath: m_AnchorMin.x
-      value: 0.24900001
+      value: 0.254
       objectReference: {fileID: 0}
     - target: {fileID: 4312408015452996894, guid: 4fe5bf9ddb41f4c4887c18fe13bbdea7,
         type: 3}
       propertyPath: m_AnchorMin.y
-      value: 0.95
+      value: 0.96900004
       objectReference: {fileID: 0}
     - target: {fileID: 4312408015452996894, guid: 4fe5bf9ddb41f4c4887c18fe13bbdea7,
         type: 3}
       propertyPath: m_SizeDelta.x
-      value: -45
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 4312408015452996894, guid: 4fe5bf9ddb41f4c4887c18fe13bbdea7,
         type: 3}
       propertyPath: m_SizeDelta.y
-      value: -44
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 4312408015452996894, guid: 4fe5bf9ddb41f4c4887c18fe13bbdea7,
         type: 3}
       propertyPath: m_AnchoredPosition.x
-      value: -17.5
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 4312408015452996894, guid: 4fe5bf9ddb41f4c4887c18fe13bbdea7,
         type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -3
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 4744418057053123853, guid: 4fe5bf9ddb41f4c4887c18fe13bbdea7,
         type: 3}
@@ -893,7 +893,6 @@ MonoBehaviour:
   rebindableControlsList:
   - {fileID: 9035157969901486788, guid: 6842473d79b50d848a6767cf3412d4c5, type: 3}
   - {fileID: 8618107524266816013, guid: 6842473d79b50d848a6767cf3412d4c5, type: 3}
-  - {fileID: 8639254785988848120, guid: 6842473d79b50d848a6767cf3412d4c5, type: 3}
   rebindPopupObj: {fileID: 3582492759531291956}
   toRebindControlText: {fileID: 5858572898623967240}
   logRebindOperations: 1

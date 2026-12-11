@@ -88,7 +88,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7704cbd4c9e6bde46a5df4a54058901c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CursoController
-  updateInterval: 0.02
-  lerpSpeed: 25
+  lerpSpeed: 50
   spritePixelSize: 32
   hotspot: {x: 6.25, y: -11.5}
