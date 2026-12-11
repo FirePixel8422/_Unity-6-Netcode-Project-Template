@@ -580,7 +580,7 @@ GameObject:
   - component: {fileID: 1251193004844874653}
   - component: {fileID: 8919615720478381164}
   m_Layer: 5
-  m_Name: LobbyUIPanel (Parent)
+  m_Name: LobbyUIPanel
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

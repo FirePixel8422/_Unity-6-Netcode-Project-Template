@@ -12,7 +12,7 @@ GameObject:
   - component: {fileID: 5224523963776616394}
   - component: {fileID: 8112005494176024440}
   m_Layer: 5
-  m_Name: CreditUIPanel (Parent)
+  m_Name: CreditUIPanel
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

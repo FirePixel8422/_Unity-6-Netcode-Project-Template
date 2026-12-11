@@ -299,7 +299,7 @@ namespace Fire_Pixel.Networking
                             value: "-1"),
 
                         //Only show non locked lobbies (lobbies that are not yet in a started match)
-                         new QueryFilter(
+                        new QueryFilter(
                              field: QueryFilter.FieldOptions.IsLocked,
                              op: QueryFilter.OpOptions.EQ,
                              value: "false"),

@@ -132,6 +132,11 @@ PrefabInstance:
       propertyPath: m_Name
       value: '>>Netcode Management<<'
       objectReference: {fileID: 0}
+    - target: {fileID: 3088868075374821422, guid: aa2da3930e5c488489dd963262efde6f,
+        type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 5287381020941622744, guid: aa2da3930e5c488489dd963262efde6f,
         type: 3}
       propertyPath: rejoinMenu
