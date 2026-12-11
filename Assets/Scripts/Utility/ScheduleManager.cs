@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Runtime.CompilerServices;
 using UnityEngine;
 
 namespace Fire_Pixel.Utility
@@ -124,7 +125,7 @@ namespace Fire_Pixel.Utility
                 DebugLogger.LogError($"Fatal error, SchedulePool for: 'void (parameterless)' does not exist.");
                 return;
             }
-            queue.RemoveById(callbackEntry.Id);
+            queue.RemoveAtSwapBack(callbackEntry.Id);
         }
         /// <summary>Cancels target scheduled task.</summary>
         public static void CancelScheduledCallback<T>(CallbackEntry<T> callbackEntry)
@@ -134,7 +135,7 @@ namespace Fire_Pixel.Utility
                 DebugLogger.LogError($"Fatal error, SchedulePool for: 'void (parameterless)' does not exist.");
                 return;
             }
-            queue.RemoveById(callbackEntry.Id);
+            queue.RemoveAtSwapBack(callbackEntry.Id);
         }
 
         /// <summary>Cancels all scheduled tasks with <paramref name="groupId"/>.</summary>
@@ -235,7 +236,8 @@ namespace Fire_Pixel.Utility
                 DebugLogger.LogWarning($"Resized SchedulePool for: 'void (parameterless)' to '{newCapacity}'", ENABLE_DEBUG);
             }
 
-            public void RemoveById(int targetId)
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            public void RemoveAtSwapBack(int targetId)
             {
                 _entryCount -= 1;
                 if (_entryCount != 0 && targetId != _entryCount)
@@ -250,12 +252,7 @@ namespace Fire_Pixel.Utility
                 {
                     if (_callbackEntries[i].GroupId != groupId) continue;
 
-                    _entryCount -= 1;
-                    if (_entryCount != 0 && i != _entryCount)
-                    {
-                        _callbackEntries[i] = _callbackEntries[_entryCount];
-                        _callbackEntries[i].SetId(i);
-                    }
+                    RemoveAtSwapBack(i);
                 }
             }
 
@@ -265,12 +262,7 @@ namespace Fire_Pixel.Utility
                 {
                     if (!_callbackEntries[i].TryInvoke(time)) continue;
 
-                    _entryCount -= 1;
-                    if (_entryCount != 0 && i != _entryCount)
-                    {
-                        _callbackEntries[i] = _callbackEntries[_entryCount];
-                        _callbackEntries[i].SetId(i);
-                    }
+                    RemoveAtSwapBack(i);
                 }
             }
         }
@@ -322,7 +314,8 @@ namespace Fire_Pixel.Utility
                 DebugLogger.Log($"Resized SchedulePool for: '{typeof(T).Name}' to '{newCapacity}'", ENABLE_DEBUG);
             }
 
-            public void RemoveById(int targetId)
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            public void RemoveAtSwapBack(int targetId)
             {
                 _entryCount -= 1;
                 if (_entryCount != 0 && targetId != _entryCount)
@@ -337,12 +330,7 @@ namespace Fire_Pixel.Utility
                 {
                     if (_callbackEntries[i].GroupId != groupId) continue;
 
-                    _entryCount -= 1;
-                    if (_entryCount != 0 && i != _entryCount)
-                    {
-                        _callbackEntries[i] = _callbackEntries[_entryCount];
-                        _callbackEntries[i].SetId(i);
-                    }
+                    RemoveAtSwapBack(i);
                 }
             }
 
@@ -352,12 +340,7 @@ namespace Fire_Pixel.Utility
                 {
                     if (!_callbackEntries[i].TryInvoke(time)) continue;
 
-                    _entryCount -= 1;
-                    if (_entryCount != 0 && i != _entryCount)
-                    {
-                        _callbackEntries[i] = _callbackEntries[_entryCount];
-                        _callbackEntries[i].SetId(i);
-                    }
+                    RemoveAtSwapBack(i);
                 }
             }
         }
@@ -401,7 +384,7 @@ namespace Fire_Pixel.Utility
                     DebugLogger.LogError($"Fatal error, SchedulePool for: 'void (parameterless)' does not exist.");
                     return;
                 }
-                queue.RemoveById(Id);
+                queue.RemoveAtSwapBack(Id);
             }
             public bool TryInvoke(float time)
             {
@@ -438,7 +421,7 @@ namespace Fire_Pixel.Utility
                     DebugLogger.LogError($"Fatal error, SchedulePool for: 'void (parameterless)' does not exist.");
                     return;
                 }
-                queue.RemoveById(Id);
+                queue.RemoveAtSwapBack(Id);
             }
             public bool TryInvoke(float time)
             {
