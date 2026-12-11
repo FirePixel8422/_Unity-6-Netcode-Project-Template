@@ -161,6 +161,15 @@ namespace Fire_Pixel.Utility
         }
 
         /// <summary>
+        /// Schedule function <paramref name="callback"/> to execute after <paramref name="delay"/> seconds. Schedules a Callback on <see cref="ScheduleManager"/> with groupId: <see cref="MonoBehaviour"/>.InstanceID.
+        /// </summary>
+        /// <returns>The created and scheduled <see cref="CallbackEntryBase"/>.</returns>
+        public static CallbackEntryBase Schedule<T>(this MonoBehaviour mb, Action<T> callback, T param, float delay)
+        {
+            return Schedule(callback, param, delay, mb.GetInstanceID());
+        }
+
+        /// <summary>
         /// Cancel all scheduled <see cref="CallbackEntryBase"/>'s on <see cref="ScheduleManager"/> with groupId: <see cref="MonoBehaviour"/>.InstanceID.
         /// </summary>
         public static void CancelAllSchedules(this MonoBehaviour mb)
@@ -275,7 +284,7 @@ namespace Fire_Pixel.Utility
                 {
                     _callbackEntries[i] = new CallbackEntry<T>();
                 }
-                DebugLogger.LogWarning($"Created new SchedulePool for: '{typeof(T).Name}', Capacity: '{capacity}'.", ENABLE_DEBUG);
+                DebugLogger.Log($"Created new SchedulePool for: '{typeof(T).Name}', Capacity: '{capacity}'.", ENABLE_DEBUG);
             }
 
             public CallbackEntry<T> Add(Action<T> callback, T param, float invokeTime, int groupId)
@@ -298,7 +307,7 @@ namespace Fire_Pixel.Utility
 
                 _scheduleConfig.UpdateTypeConfig(typeof(T), newCapacity);
 
-                DebugLogger.LogWarning($"Resized SchedulePool for: '{typeof(T).Name}' to '{newCapacity}'", ENABLE_DEBUG);
+                DebugLogger.Log($"Resized SchedulePool for: '{typeof(T).Name}' to '{newCapacity}'", ENABLE_DEBUG);
             }
 
             public void RemoveById(int targetId)
