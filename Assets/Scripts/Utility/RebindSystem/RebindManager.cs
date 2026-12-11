@@ -3,6 +3,7 @@ using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UIElements;
 
 public class RebindManager : MonoBehaviour
 {
@@ -15,6 +16,10 @@ public class RebindManager : MonoBehaviour
 
     [SerializeField] private InputActionAsset inputActions;
     [SerializeField] private InputActionReference cancelRebindAction;
+
+    [SerializeField] private RebindController keyRemapPanelPrefab;
+    [SerializeField] private Transform remapPanelHolder;
+    [SerializeField] private InputActionReference[] rebindableControlsList;
 
     [SerializeField] private GameObject rebindPopupObj;
     [SerializeField] private TextMeshProUGUI toRebindControlText;
@@ -42,6 +47,23 @@ public class RebindManager : MonoBehaviour
         Instance = this;
         LoadRebinds();
     }
+    private void Start()
+    {
+        for (int i = 0; i < rebindableControlsList.Length; i++)
+        {
+            InputAction action = rebindableControlsList[i].action;
+
+            string actionName = action.name;
+            string bindingId = action.bindings[0].id.ToString();
+
+            int bindingIndex = action.bindings
+                .Select((b, i) => new { binding = b, index = i })
+                .FirstOrDefault(x => x.binding.id.ToString() == bindingId)?.index ?? -1;
+
+            RebindController panel = Instantiate(keyRemapPanelPrefab, remapPanelHolder);
+            panel.Init(actionName, action.GetBindingDisplayString(bindingIndex), i);
+        }
+    }
     private void OnDestroy()
     {
         PostRebindsLoaded = new StickyAction();
@@ -56,12 +78,12 @@ public class RebindManager : MonoBehaviour
     }
 
 
-    public void StartRebind(string actionName, string bindingId, TextMeshProUGUI rebindKeyText)
+    public void StartRebind(int controlId, TextMeshProUGUI rebindKeyText)
     {
-        if (currentOperation != null)
-        {
-            return;
-        }
+        if (currentOperation != null) return;
+
+        string actionName = rebindableControlsList[controlId].action.name;
+        string bindingId = rebindableControlsList[controlId].action.bindings[0].id.ToString();
 
         if (!inputActions.TryFindAction(actionName, out InputAction action))
         {
@@ -132,8 +154,11 @@ public class RebindManager : MonoBehaviour
         if (SaveData.TryGet(REBINDS_SAVEDATA_KEY, out string rebindJson) && !string.IsNullOrEmpty(rebindJson))
         {
             inputActions.LoadBindingOverridesFromJson(rebindJson);
-
             DebugLogger.Log("Rebinds loaded.", logRebindOperations);
+        }
+        else
+        {
+            inputActions.RemoveAllBindingOverrides();
         }
         PostRebindsLoaded?.Invoke();
     }

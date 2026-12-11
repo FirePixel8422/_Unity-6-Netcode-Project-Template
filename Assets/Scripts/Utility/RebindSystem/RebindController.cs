@@ -1,28 +1,20 @@
-﻿using TMPro;
+﻿using Fire_Pixel.Utility;
+using TMPro;
 using UnityEngine;
-using UnityEngine.InputSystem;
-using UnityEngine.UI;
 
 public class RebindController : MonoBehaviour
 {
-    [SerializeField] private InputActionReference actionReference;
-    [SerializeField] private TextMeshProUGUI rebindKeyText;
+    [SerializeField] private TextMeshProUGUI actionText;
+    [SerializeField] private TextMeshProUGUI boundKeyText;
+
+    [SerializeField, InspectorReadOnly] private int controlId;
 
 
-    private void Awake()
+    public void Init(string controlName, string boundKeyName, int controlId)
     {
-        GetComponentInChildren<Button>(true).onClick.AddListener(StartRebind);
-
-        RebindManager.PostRebindsLoaded += () =>
-        {
-            if (ExtensionMethods.TryFindAction(actionReference.asset, actionReference.action.name, out InputAction action))
-            {
-                rebindKeyText.text = action.GetBindingDisplayString(0);
-            }
-        };
+        actionText.text = controlName;
+        boundKeyText.text = boundKeyName;
+        this.controlId = controlId;
     }
-    public void StartRebind()
-    {
-        RebindManager.Instance.StartRebind(actionReference.action.name, actionReference.action.bindings[0].id.ToString(), rebindKeyText);
-    }
+    public void StartRebind() => RebindManager.Instance.StartRebind(controlId, boundKeyText);
 }
