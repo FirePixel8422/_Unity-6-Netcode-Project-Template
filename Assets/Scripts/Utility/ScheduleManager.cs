@@ -237,17 +237,25 @@ namespace Fire_Pixel.Utility
 
             public void RemoveById(int targetId)
             {
-                _callbackEntries[targetId] = _callbackEntries[--_entryCount];
-                _callbackEntries[targetId].SetId(targetId);
+                _entryCount -= 1;
+                if (_entryCount != 0 && targetId != _entryCount)
+                {
+                    _callbackEntries[targetId] = _callbackEntries[_entryCount];
+                    _callbackEntries[targetId].SetId(targetId);
+                }
             }
             public override void RemoveAllInGroup(int groupId)
             {
-                for (int i = _entryCount; i >= 0; i--)
+                for (int i = _entryCount - 1; i >= 0; i--)
                 {
                     if (_callbackEntries[i].GroupId != groupId) continue;
 
-                    _callbackEntries[i] = _callbackEntries[--_entryCount];
-                    _callbackEntries[i].SetId(i);
+                    _entryCount -= 1;
+                    if (_entryCount != 0 && i != _entryCount)
+                    {
+                        _callbackEntries[i] = _callbackEntries[_entryCount];
+                        _callbackEntries[i].SetId(i);
+                    }
                 }
             }
 
@@ -257,8 +265,12 @@ namespace Fire_Pixel.Utility
                 {
                     if (!_callbackEntries[i].TryInvoke(time)) continue;
 
-                    _callbackEntries[i] = _callbackEntries[--_entryCount];
-                    _callbackEntries[i].SetId(i);
+                    _entryCount -= 1;
+                    if (_entryCount != 0 && i != _entryCount)
+                    {
+                        _callbackEntries[i] = _callbackEntries[_entryCount];
+                        _callbackEntries[i].SetId(i);
+                    }
                 }
             }
         }
@@ -312,17 +324,25 @@ namespace Fire_Pixel.Utility
 
             public void RemoveById(int targetId)
             {
-                _callbackEntries[targetId] = _callbackEntries[--_entryCount];
-                _callbackEntries[targetId].SetId(targetId);
+                _entryCount -= 1;
+                if (_entryCount != 0 && targetId != _entryCount)
+                {
+                    _callbackEntries[targetId] = _callbackEntries[_entryCount];
+                    _callbackEntries[targetId].SetId(targetId);
+                }
             }
             public override void RemoveAllInGroup(int groupId)
             {
-                for (int i = _entryCount; i >= 0; i--)
+                for (int i = _entryCount - 1; i >= 0; i--)
                 {
                     if (_callbackEntries[i].GroupId != groupId) continue;
 
-                    _callbackEntries[i] = _callbackEntries[--_entryCount];
-                    _callbackEntries[i].SetId(i);
+                    _entryCount -= 1;
+                    if (_entryCount != 0 && i != _entryCount)
+                    {
+                        _callbackEntries[i] = _callbackEntries[_entryCount];
+                        _callbackEntries[i].SetId(i);
+                    }
                 }
             }
 
@@ -332,8 +352,12 @@ namespace Fire_Pixel.Utility
                 {
                     if (!_callbackEntries[i].TryInvoke(time)) continue;
 
-                    _callbackEntries[i] = _callbackEntries[--_entryCount];
-                    _callbackEntries[i].SetId(i);
+                    _entryCount -= 1;
+                    if (_entryCount != 0 && i != _entryCount)
+                    {
+                        _callbackEntries[i] = _callbackEntries[_entryCount];
+                        _callbackEntries[i].SetId(i);
+                    }
                 }
             }
         }
@@ -416,7 +440,7 @@ namespace Fire_Pixel.Utility
                 }
                 queue.RemoveById(Id);
             }
-            public  bool TryInvoke(float time)
+            public bool TryInvoke(float time)
             {
                 if (time < InvokeTime) return false;
 
