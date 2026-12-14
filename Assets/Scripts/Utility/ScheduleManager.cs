@@ -210,7 +210,7 @@ namespace Fire_Pixel.Utility
                 {
                     _callbackEntries[i] = new CallbackEntry();
                 }
-                DebugLogger.LogWarning($"Created new SchedulePool for: 'void (parameterless)', Capacity: '{capacity}'.", ENABLE_DEBUG);
+                DebugLogger.Log($"Created new SchedulePool for: 'void (parameterless)', Capacity: '{capacity}'.", ENABLE_DEBUG);
             }
 
             public CallbackEntryBase Add(Action callback, float invokeTime, int groupId)
@@ -233,7 +233,7 @@ namespace Fire_Pixel.Utility
 
                 _scheduleConfig.UpdateTypeConfig(null, newCapacity);
 
-                DebugLogger.LogWarning($"Resized SchedulePool for: 'void (parameterless)' to '{newCapacity}'", ENABLE_DEBUG);
+                DebugLogger.Log($"Resized SchedulePool for: 'void (parameterless)' to '{newCapacity}'", ENABLE_DEBUG);
             }
 
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
