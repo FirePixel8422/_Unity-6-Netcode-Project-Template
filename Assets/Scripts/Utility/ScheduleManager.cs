@@ -1,11 +1,19 @@
 ﻿using System;
 using System.Runtime.CompilerServices;
+using Unity.Mathematics;
 using UnityEngine;
+using static Fire_Pixel.Utility.ScheduleManager;
 
 namespace Fire_Pixel.Utility
 {
+    /// <summary>
+    /// Provides an efficient way to schedule delayed method invocations.
+    /// Supports callbacks with zero or one parameter, executed after a specified delay in seconds.
+    /// </summary>
     public static class ScheduleManager
     {
+        public static StickyAction PostInitialized;
+
         private static ExposedList<ScheduleQueueBase> _queues;
         private static ScheduleConfig _scheduleConfig;
 
@@ -14,6 +22,12 @@ namespace Fire_Pixel.Utility
 
 
         #region Initialization
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        public static void Reset()
+        {
+            PostInitialized = new StickyAction();
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Init()
@@ -24,7 +38,6 @@ namespace Fire_Pixel.Utility
             }
 
             int typeCount = _scheduleConfig.TypeAllocations.Count;
-
             _queues?.Clear();
             _queues = new ExposedList<ScheduleQueueBase>(typeCount);
 
@@ -53,6 +66,8 @@ namespace Fire_Pixel.Utility
         {
             CallbackManager.UnRegisterCallback(Update, CallbackType.Update);
             CallbackManager.RegisterCallback(Update, CallbackType.Update);
+
+            PostInitialized?.Invoke();
         }
 
         #endregion
@@ -116,28 +131,6 @@ namespace Fire_Pixel.Utility
             return queue.Add(callback, param, Time.time + delay, groupId);
         }
 
-
-        /// <summary>Cancels target scheduled task.</summary>
-        public static void CancelScheduledCallback(CallbackEntry callbackEntry)
-        {
-            if (!ScheduleQueue.TryGetInstance(out ScheduleQueue queue))
-            {
-                DebugLogger.LogError($"Fatal error, SchedulePool for: 'void (parameterless)' does not exist.");
-                return;
-            }
-            queue.RemoveAtSwapBack(callbackEntry.Id);
-        }
-        /// <summary>Cancels target scheduled task.</summary>
-        public static void CancelScheduledCallback<T>(CallbackEntry<T> callbackEntry)
-        {
-            if (!ScheduleQueue<T>.TryGetInstance(out ScheduleQueue<T> queue))
-            {
-                DebugLogger.LogError($"Fatal error, SchedulePool for: 'void (parameterless)' does not exist.");
-                return;
-            }
-            queue.RemoveAtSwapBack(callbackEntry.Id);
-        }
-
         /// <summary>Cancels all scheduled tasks with <paramref name="groupId"/>.</summary>
         public static void CancelAllSchedulesInGroup(int groupId)
         {
@@ -185,10 +178,11 @@ namespace Fire_Pixel.Utility
 
         public abstract class ScheduleQueueBase
         {
+            protected bool _isUpdating;
+
             public abstract void Update(float time);
             public abstract void RemoveAllInGroup(int groupId);
         }
-
         public class ScheduleQueue : ScheduleQueueBase
         {
             public static ScheduleQueue Instance { get; private set; }
@@ -217,7 +211,7 @@ namespace Fire_Pixel.Utility
             {
                 if (_entryCount == _callbackEntries.Length)
                 {
-                    Resize(_entryCount * 2);
+                    Resize(math.max(1, _entryCount * 2));
                 }
                 _callbackEntries[_entryCount].Init(callback, invokeTime, groupId, _entryCount);
 
@@ -233,17 +227,38 @@ namespace Fire_Pixel.Utility
 
                 _scheduleConfig.UpdateTypeConfig(null, newCapacity);
 
-                DebugLogger.Log($"Resized SchedulePool for: 'void (parameterless)' to '{newCapacity}'", ENABLE_DEBUG);
+                DebugLogger.Log($"Resized SchedulePool for: 'void (parameterless)' to '{newCapacity}'", ScheduleManager.ENABLE_DEBUG);
             }
 
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             public void RemoveAtSwapBack(int targetId)
             {
-                _entryCount -= 1;
-                if (_entryCount != 0 && targetId != _entryCount)
+                if (targetId < 0 || targetId >= _entryCount)
                 {
-                    _callbackEntries[targetId] = _callbackEntries[_entryCount];
-                    _callbackEntries[targetId].SetId(targetId);
+                    DebugLogger.LogError($"Fatal Error: Index (value='{targetId}') was out of bounds, skipping!");
+                    return;
+                }
+                if (_isUpdating)
+                {
+                    _callbackEntries[targetId].MarkPendingRemoval();
+                    return;
+                }
+
+                RemoveAtSwapBackImmediate(targetId);
+            }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            public void RemoveAtSwapBackImmediate(int targetId)
+            {
+                CallbackEntry removedEntry = _callbackEntries[targetId];
+                removedEntry.Clear();
+
+                int lastId = --_entryCount;
+                if (targetId != lastId)
+                {
+                    CallbackEntry lastEntry = _callbackEntries[lastId];
+                    _callbackEntries[targetId] = lastEntry;
+                    lastEntry.SetId(targetId);
+                    _callbackEntries[lastId] = removedEntry;
                 }
             }
             public override void RemoveAllInGroup(int groupId)
@@ -258,15 +273,45 @@ namespace Fire_Pixel.Utility
 
             public override void Update(float time)
             {
-                for (int i = _entryCount - 1; i >= 0; i--)
+                try
                 {
-                    if (!_callbackEntries[i].TryInvoke(time)) continue;
+                    _isUpdating = true;
+                    for (int i = _entryCount - 1; i >= 0; i--)
+                    {
+                        CallbackEntry entry = _callbackEntries[i];
+                        if (entry.IsPendingRemoval) continue;
 
-                    RemoveAtSwapBack(i);
+                        try
+                        {
+                            if (entry.TryInvoke(time))
+                            {
+                                entry.MarkPendingRemoval();
+                            }
+                        }
+                        catch (Exception e)
+                        {
+                            DebugLogger.LogException(e);
+                            entry.MarkPendingRemoval();
+                        }
+                    }
+                }
+                catch (Exception e)
+                {
+                    DebugLogger.LogException(e);
+                }
+                finally
+                {
+                    _isUpdating = false;
+                    for (int i = _entryCount - 1; i >= 0; i--)
+                    {
+                        if (!_callbackEntries[i].IsPendingRemoval) continue;
+
+                        RemoveAtSwapBackImmediate(i);
+                        i++;
+                    }
                 }
             }
         }
-
         public class ScheduleQueue<T> : ScheduleQueueBase
         {
             public static ScheduleQueue<T> Instance { get; private set; }
@@ -295,7 +340,7 @@ namespace Fire_Pixel.Utility
             {
                 if (_entryCount == _callbackEntries.Length)
                 {
-                    Resize(_entryCount * 2);
+                    Resize(math.max(1, _entryCount * 2));
                 }
                 _callbackEntries[_entryCount].Init(callback, param, invokeTime, groupId, _entryCount);
 
@@ -311,17 +356,38 @@ namespace Fire_Pixel.Utility
 
                 _scheduleConfig.UpdateTypeConfig(typeof(T), newCapacity);
 
-                DebugLogger.Log($"Resized SchedulePool for: '{typeof(T).Name}' to '{newCapacity}'", ENABLE_DEBUG);
+                DebugLogger.Log($"Resized SchedulePool for: '{typeof(T).Name}' to '{newCapacity}'", ScheduleManager.ENABLE_DEBUG);
             }
 
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             public void RemoveAtSwapBack(int targetId)
             {
-                _entryCount -= 1;
-                if (_entryCount != 0 && targetId != _entryCount)
+                if (targetId < 0 || targetId >= _entryCount)
                 {
-                    _callbackEntries[targetId] = _callbackEntries[_entryCount];
-                    _callbackEntries[targetId].SetId(targetId);
+                    DebugLogger.LogError($"Fatal Error: Index (value='{targetId}') was out of bounds, skipping!");
+                    return;
+                }
+                if (_isUpdating)
+                {
+                    _callbackEntries[targetId].MarkPendingRemoval();
+                    return;
+                }
+
+                RemoveAtSwapBackImmediate(targetId);
+            }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            public void RemoveAtSwapBackImmediate(int targetId)
+            {
+                CallbackEntry<T> removedEntry = _callbackEntries[targetId];
+                removedEntry.Clear();
+
+                int lastId = --_entryCount;
+                if (targetId != lastId)
+                {
+                    CallbackEntry<T> lastEntry = _callbackEntries[lastId];
+                    _callbackEntries[targetId] = lastEntry;
+                    lastEntry.SetId(targetId);
+                    _callbackEntries[lastId] = removedEntry;
                 }
             }
             public override void RemoveAllInGroup(int groupId)
@@ -336,99 +402,43 @@ namespace Fire_Pixel.Utility
 
             public override void Update(float time)
             {
-                for (int i = _entryCount - 1; i >= 0; i--)
+                try
                 {
-                    if (!_callbackEntries[i].TryInvoke(time)) continue;
+                    _isUpdating = true;
+                    for (int i = _entryCount - 1; i >= 0; i--)
+                    {
+                        CallbackEntry<T> entry = _callbackEntries[i];
+                        if (entry.IsPendingRemoval) continue;
 
-                    RemoveAtSwapBack(i);
+                        try
+                        {
+                            if (entry.TryInvoke(time))
+                            {
+                                entry.MarkPendingRemoval();
+                            }
+                        }
+                        catch (Exception e)
+                        {
+                            DebugLogger.LogException(e);
+                            entry.MarkPendingRemoval();
+                        }
+                    }
                 }
-            }
-        }
-
-        #endregion
-
-
-        #region CallbackEntries
-
-        public abstract class CallbackEntryBase
-        {
-            public float InvokeTime { get; protected set; }
-            public int GroupId { get; protected set; }
-            public int Id { get; protected set; }
-            public bool IsScheduled => Id != -1;
-
-            public abstract void Cancel();
-        }
-        public class CallbackEntry : CallbackEntryBase
-        {
-            public Action Callback { get; private set; }
-
-            public void Init(Action callback, float invokeTime, int groupId, int id)
-            {
-                Callback = callback;
-                InvokeTime = invokeTime;
-                GroupId = groupId;
-                Id = id;
-            }
-            public void SetId(int newId) => Id = newId;
-
-            public override void Cancel()
-            {
-                if (!IsScheduled)
+                catch (Exception e)
                 {
-                    DebugLogger.LogError($"Fatal error, {this} is not scheduled.");
-                    return;
+                    DebugLogger.LogException(e);
                 }
-                if (!ScheduleQueue.TryGetInstance(out ScheduleQueue queue))
+                finally
                 {
-                    DebugLogger.LogError($"Fatal error, SchedulePool for: 'void (parameterless)' does not exist.");
-                    return;
+                    _isUpdating = false;
+                    for (int i = _entryCount - 1; i >= 0; i--)
+                    {
+                        if (!_callbackEntries[i].IsPendingRemoval) continue;
+
+                        RemoveAtSwapBackImmediate(i);
+                        i++;
+                    }
                 }
-                queue.RemoveAtSwapBack(Id);
-            }
-            public bool TryInvoke(float time)
-            {
-                if (time < InvokeTime) return false;
-
-                Callback.Invoke();
-                return true;
-            }
-        }
-        public class CallbackEntry<T> : CallbackEntryBase
-        {
-            public Action<T> Callback { get; private set; }
-            public T Param { get; private set; }
-
-            public void Init(Action<T> callback, T param, float invokeTime, int groupId, int id)
-            {
-                Callback = callback;
-                Param = param;
-                InvokeTime = invokeTime;
-                GroupId = groupId;
-                Id = id;
-            }
-            public void SetId(int newId) => Id = newId;
-
-            public override void Cancel()
-            {
-                if (!IsScheduled)
-                {
-                    DebugLogger.LogError($"Fatal error, {this} is not scheduled.");
-                    return;
-                }
-                if (!ScheduleQueue<T>.TryGetInstance(out ScheduleQueue<T> queue))
-                {
-                    DebugLogger.LogError($"Fatal error, SchedulePool for: 'void (parameterless)' does not exist.");
-                    return;
-                }
-                queue.RemoveAtSwapBack(Id);
-            }
-            public bool TryInvoke(float time)
-            {
-                if (time < InvokeTime) return false;
-
-                Callback.Invoke(Param);
-                return true;
             }
         }
 
@@ -461,6 +471,14 @@ namespace Fire_Pixel.Utility
 
             public readonly void AddTypeConfig(Type type)
             {
+                for (int i = 0; i < TypeAllocations.Count; i++)
+                {
+                    if (TypeAllocations[i].TypeName == type?.AssemblyQualifiedName)
+                    {
+                        DebugLogger.LogError("Fatal Error: duplicate type was added to ScheduleConfig. skipping!");
+                        return;
+                    }
+                }
                 TypeAllocations.Add(new TypeAllocation(type, 1));
             }
             public readonly void UpdateTypeConfig(Type type, int capacity)
@@ -473,6 +491,7 @@ namespace Fire_Pixel.Utility
 
                     TypeAllocations[i] = new TypeAllocation(type, capacity);
                     SaveData.Set(POOL_CONFIGS_KEY, _scheduleConfig);
+                    _ = SaveData.SaveAsync();
                     return;
                 }
             }
@@ -480,4 +499,110 @@ namespace Fire_Pixel.Utility
 
         #endregion
     }
+
+    #region CallbackEntries
+
+    public abstract class CallbackEntryBase
+    {
+        public float InvokeTime { get; protected set; }
+        public int GroupId { get; protected set; }
+        public int Id { get; protected set; }
+        internal void SetId(int newId) => Id = newId;
+        internal bool IsScheduled => Id != -1;
+
+        internal bool IsPendingRemoval { get; private set; }
+        internal void MarkPendingRemoval()
+        {
+            IsPendingRemoval = true;
+            Id = -1;
+        }
+        internal void ResetPendingRemoval() => IsPendingRemoval = false;
+
+        internal abstract void Cancel();
+    }
+    public class CallbackEntry : CallbackEntryBase
+    {
+        internal Action Callback { get; private set; }
+
+        internal void Init(Action callback, float invokeTime, int groupId, int id)
+        {
+            Callback = callback;
+            InvokeTime = invokeTime;
+            GroupId = groupId;
+            Id = id;
+        }
+        internal void Clear()
+        {
+            Id = -1;
+            ResetPendingRemoval();
+            Callback = null;
+        }
+
+        internal override void Cancel()
+        {
+            if (!IsScheduled)
+            {
+                DebugLogger.LogError($"Fatal error, {this} is not scheduled.");
+                return;
+            }
+            if (!ScheduleQueue.TryGetInstance(out ScheduleQueue queue))
+            {
+                DebugLogger.LogError($"Fatal error, SchedulePool for: 'void (parameterless)' does not exist.");
+                return;
+            }
+            queue.RemoveAtSwapBack(Id);
+        }
+        internal bool TryInvoke(float time)
+        {
+            if (time < InvokeTime) return false;
+
+            Callback?.Invoke();
+            return true;
+        }
+    }
+    public class CallbackEntry<T> : CallbackEntryBase
+    {
+        internal Action<T> Callback { get; private set; }
+        internal T Param { get; private set; }
+
+        internal void Init(Action<T> callback, T param, float invokeTime, int groupId, int id)
+        {
+            Callback = callback;
+            Param = param;
+            InvokeTime = invokeTime;
+            GroupId = groupId;
+            Id = id;
+        }
+        internal void Clear()
+        {
+            Id = -1;
+            ResetPendingRemoval();
+            Callback = null;
+            Param = default;
+        }
+
+        internal override void Cancel()
+        {
+            if (!IsScheduled)
+            {
+                DebugLogger.LogError($"Fatal error, {this} is not scheduled.");
+                return;
+            }
+            if (!ScheduleQueue<T>.TryGetInstance(out ScheduleQueue<T> queue))
+            {
+                DebugLogger.LogError($"Fatal error, SchedulePool for: '{typeof(T).Name}' does not exist.");
+                return;
+            }
+            queue.RemoveAtSwapBack(Id);
+        }
+        internal bool TryInvoke(float time)
+        {
+            if (time < InvokeTime) return false;
+
+            Callback?.Invoke(Param);
+            return true;
+        }
+    }
+
+    #endregion
 }

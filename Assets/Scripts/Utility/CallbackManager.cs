@@ -15,7 +15,7 @@ namespace Fire_Pixel.Utility
     /// </summary>
     public static class CallbackManager
     {
-        public static StickyAction PostInitialized = new();
+        public static StickyAction PostInitialized;
 
         private static event Action _onUpdateEvent;
         private static event Action _onLateUpdateEvent;
@@ -32,20 +32,11 @@ namespace Fire_Pixel.Utility
 
         #region Initialization
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        private static void Init()
-        {
-            Reset();
-
-            CallbackRunnerInstance runnerInstance = new GameObject(">>CallbackScheduler<<").AddComponent<CallbackRunnerInstance>();
-            runnerInstance.Init();
-
-            GameObject.DontDestroyOnLoad(runnerInstance.gameObject);
-            PostInitialized?.Invoke();
-        }
-
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         public static void Reset()
         {
+            PostInitialized = new StickyAction();
+
             _onUpdateEvent = null;
             _onLateUpdateEvent = null;
             _onFixedUpdateEvent = null;
@@ -57,6 +48,16 @@ namespace Fire_Pixel.Utility
 
             _networkTickActive = false;
             _quitting = false;
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void Init()
+        {
+            CallbackRunnerInstance runnerInstance = new GameObject(">>CallbackScheduler<<").AddComponent<CallbackRunnerInstance>();
+            runnerInstance.Init();
+
+            GameObject.DontDestroyOnLoad(runnerInstance.gameObject);
+            PostInitialized?.Invoke();
         }
 
         #endregion
